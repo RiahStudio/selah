@@ -230,7 +230,7 @@ function scl(t) {
   L.push('!');
   for (const line of wrap(t.note, 74)) L.push('! ' + line);
   L.push('!');
-  L.push('! Selah - https://github.com/RiahStudio/riah-selah - see docs/THE-MUSICOLOGY.md');
+  L.push('! Selah - https://github.com/RiahStudio/selah - see docs/THE-MUSICOLOGY.md');
   L.push('! This is a tuning, not a reconstruction. Read the README before believing it.');
   L.push('!');
   L.push(t.name);
