@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img" aria-label="Selah — the Bible as MIDI">
+  <!-- Square thumbnail. It is shown small, so it carries the lockup and one idea only:
+       the piano-roll bars. No strapline — it would be unreadable at grid size. -->
+  <defs>
+    <linearGradient id="f2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff5ca8" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#ff5ca8" stop-opacity="0.25"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="600" height="600" fill="#0f0f11"/>
+
+  <g stroke="#ffffff" stroke-opacity="0.07">
+    <path d="M60 330H540M60 370H540M60 410H540M60 450H540M60 490H540"/>
+  </g>
+
+  <g fill="url(#f2)">
+    <rect x="64"  y="442" width="92" height="18" rx="4"/>
+    <rect x="164" y="402" width="46" height="18" rx="4"/>
+    <rect x="218" y="482" width="46" height="18" rx="4"/>
+    <rect x="272" y="362" width="122" height="18" rx="4"/>
+    <rect x="402" y="442" width="46" height="18" rx="4"/>
+    <rect x="456" y="322" width="80" height="18" rx="4"/>
+  </g>
+
+  <text x="420" y="252" text-anchor="middle" direction="rtl"
+        font-family="'Noto Sans Hebrew','David','Times New Roman',serif"
+        font-size="46" fill="#ededef" opacity="0.9">בְּרֵאשִׁ֖ית</text>
+
+  <text x="60" y="156" font-family="'Instrument Serif',Georgia,serif" font-style="italic"
+        font-size="92" fill="#ff5ca8">Selah</text>
+
+  <text x="62" y="196" font-family="'Space Mono',ui-monospace,monospace" font-size="19"
+        fill="#77777f" letter-spacing="3.5">THE BIBLE AS MIDI</text>
+
+  <rect x="60" y="540" width="72" height="3" fill="#ff5ca8"/>
+  <text x="60" y="576" font-family="'Space Mono',ui-monospace,monospace" font-size="17"
+        fill="#9a9aa2">23,206 VERSES</text>
+</svg>

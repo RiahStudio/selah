@@ -1,0 +1,53 @@
+# Selah CI
+#
+# WHY THIS EXISTS
+# ---------------
+# bin/lib/extract-engine.js lifts the melody engine out of index.html BY VARIABLE NAME
+# (MODES, TEAMIM, SOF_PASSUQ, isTeam, isMark, parseText, vlq, degreeToMidi). That is a
+# deliberate design — it means the MIDI packs can never drift from the free
+# instrument — but it has a sharp edge: rename a constant in the app and the build
+# breaks. Silently. Nobody finds out until the next time someone remembers to rebuild.
+#
+# This job builds and verifies one small book on every push, so that break surfaces in
+# under a minute instead of at upload time.
+#
+# Ruth is the canary: 85 verses, ~24 KB, exercises the whole path end to end.
+#
+# Zero dependencies — everything here is Node built-ins, so there is no install step and
+# nothing to keep up to date.
+
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # No `npm ci` on purpose: the project has no dependencies.
+
+      - name: Build the Ruth pack
+        run: node bin/build-midi-packs.js --book Ruth
+
+      # THE GATE. Parses every generated file and fails on anything that is not a valid,
+      # instrument-free Standard MIDI File — in particular a stray program-change event,
+      # because "no instrument baked in" is a claim on the README.
+      - name: Verify the Ruth pack
+        run: node bin/verify-packs.js --book Ruth
+
+      # Cheap and unrelated to the engine, but it catches a bad edit to the scale tables:
+      # every scale must be strictly ascending and close on the octave.
+      - name: Verify the tuning pack
+        run: node bin/build-tuning-pack.js --verify

@@ -1,0 +1,369 @@
+{
+ "generated": "2026-07-28",
+ "version": "Miqra according to the Masorah",
+ "license": "CC-BY-SA",
+ "source": "https://he.wikisource.org/wiki/Miqra_according_to_the_Masorah",
+ "via": "https://www.sefaria.org/",
+ "note": "Tanach only — te'amim are a Hebrew Bible notation. Attribution required; the text stays CC BY-SA and is never re-licensed. The software is MIT-licensed; the text is not ours.",
+ "books": [
+  {
+   "book": "Genesis",
+   "he": "בראשית",
+   "section": "Torah",
+   "file": "genesis.json",
+   "chapters": 50,
+   "verses": 1533,
+   "system": "prose"
+  },
+  {
+   "book": "Exodus",
+   "he": "שמות",
+   "section": "Torah",
+   "file": "exodus.json",
+   "chapters": 40,
+   "verses": 1210,
+   "system": "prose"
+  },
+  {
+   "book": "Leviticus",
+   "he": "ויקרא",
+   "section": "Torah",
+   "file": "leviticus.json",
+   "chapters": 27,
+   "verses": 859,
+   "system": "prose"
+  },
+  {
+   "book": "Numbers",
+   "he": "במדבר",
+   "section": "Torah",
+   "file": "numbers.json",
+   "chapters": 36,
+   "verses": 1288,
+   "system": "prose"
+  },
+  {
+   "book": "Deuteronomy",
+   "he": "דברים",
+   "section": "Torah",
+   "file": "deuteronomy.json",
+   "chapters": 34,
+   "verses": 956,
+   "system": "prose"
+  },
+  {
+   "book": "Joshua",
+   "he": "יהושע",
+   "section": "Prophets",
+   "file": "joshua.json",
+   "chapters": 24,
+   "verses": 658,
+   "system": "prose",
+   "patchedVerses": [
+    "21:36",
+    "21:37"
+   ]
+  },
+  {
+   "book": "Judges",
+   "he": "שופטים",
+   "section": "Prophets",
+   "file": "judges.json",
+   "chapters": 21,
+   "verses": 618,
+   "system": "prose"
+  },
+  {
+   "book": "I Samuel",
+   "he": "שמואל א",
+   "section": "Prophets",
+   "file": "i-samuel.json",
+   "chapters": 31,
+   "verses": 811,
+   "system": "prose"
+  },
+  {
+   "book": "II Samuel",
+   "he": "שמואל ב",
+   "section": "Prophets",
+   "file": "ii-samuel.json",
+   "chapters": 24,
+   "verses": 695,
+   "system": "prose"
+  },
+  {
+   "book": "I Kings",
+   "he": "מלכים א",
+   "section": "Prophets",
+   "file": "i-kings.json",
+   "chapters": 22,
+   "verses": 817,
+   "system": "prose"
+  },
+  {
+   "book": "II Kings",
+   "he": "מלכים ב",
+   "section": "Prophets",
+   "file": "ii-kings.json",
+   "chapters": 25,
+   "verses": 719,
+   "system": "prose"
+  },
+  {
+   "book": "Isaiah",
+   "he": "ישעיהו",
+   "section": "Prophets",
+   "file": "isaiah.json",
+   "chapters": 66,
+   "verses": 1291,
+   "system": "prose"
+  },
+  {
+   "book": "Jeremiah",
+   "he": "ירמיהו",
+   "section": "Prophets",
+   "file": "jeremiah.json",
+   "chapters": 52,
+   "verses": 1364,
+   "system": "prose"
+  },
+  {
+   "book": "Ezekiel",
+   "he": "יחזקאל",
+   "section": "Prophets",
+   "file": "ezekiel.json",
+   "chapters": 48,
+   "verses": 1273,
+   "system": "prose"
+  },
+  {
+   "book": "Hosea",
+   "he": "הושע",
+   "section": "Prophets",
+   "file": "hosea.json",
+   "chapters": 14,
+   "verses": 197,
+   "system": "prose"
+  },
+  {
+   "book": "Joel",
+   "he": "יואל",
+   "section": "Prophets",
+   "file": "joel.json",
+   "chapters": 4,
+   "verses": 73,
+   "system": "prose"
+  },
+  {
+   "book": "Amos",
+   "he": "עמוס",
+   "section": "Prophets",
+   "file": "amos.json",
+   "chapters": 9,
+   "verses": 146,
+   "system": "prose"
+  },
+  {
+   "book": "Obadiah",
+   "he": "עובדיה",
+   "section": "Prophets",
+   "file": "obadiah.json",
+   "chapters": 1,
+   "verses": 21,
+   "system": "prose"
+  },
+  {
+   "book": "Jonah",
+   "he": "יונה",
+   "section": "Prophets",
+   "file": "jonah.json",
+   "chapters": 4,
+   "verses": 48,
+   "system": "prose"
+  },
+  {
+   "book": "Micah",
+   "he": "מיכה",
+   "section": "Prophets",
+   "file": "micah.json",
+   "chapters": 7,
+   "verses": 105,
+   "system": "prose"
+  },
+  {
+   "book": "Nahum",
+   "he": "נחום",
+   "section": "Prophets",
+   "file": "nahum.json",
+   "chapters": 3,
+   "verses": 47,
+   "system": "prose"
+  },
+  {
+   "book": "Habakkuk",
+   "he": "חבקוק",
+   "section": "Prophets",
+   "file": "habakkuk.json",
+   "chapters": 3,
+   "verses": 56,
+   "system": "prose"
+  },
+  {
+   "book": "Zephaniah",
+   "he": "צפניה",
+   "section": "Prophets",
+   "file": "zephaniah.json",
+   "chapters": 3,
+   "verses": 53,
+   "system": "prose"
+  },
+  {
+   "book": "Haggai",
+   "he": "חגי",
+   "section": "Prophets",
+   "file": "haggai.json",
+   "chapters": 2,
+   "verses": 38,
+   "system": "prose"
+  },
+  {
+   "book": "Zechariah",
+   "he": "זכריה",
+   "section": "Prophets",
+   "file": "zechariah.json",
+   "chapters": 14,
+   "verses": 211,
+   "system": "prose"
+  },
+  {
+   "book": "Malachi",
+   "he": "מלאכי",
+   "section": "Prophets",
+   "file": "malachi.json",
+   "chapters": 3,
+   "verses": 55,
+   "system": "prose"
+  },
+  {
+   "book": "Psalms",
+   "he": "תהילים",
+   "section": "Writings",
+   "file": "psalms.json",
+   "chapters": 150,
+   "verses": 2527,
+   "system": "poetic"
+  },
+  {
+   "book": "Proverbs",
+   "he": "משלי",
+   "section": "Writings",
+   "file": "proverbs.json",
+   "chapters": 31,
+   "verses": 915,
+   "system": "poetic"
+  },
+  {
+   "book": "Job",
+   "he": "איוב",
+   "section": "Writings",
+   "file": "job.json",
+   "chapters": 42,
+   "verses": 1070,
+   "system": "poetic"
+  },
+  {
+   "book": "Song of Songs",
+   "he": "שיר השירים",
+   "section": "Writings",
+   "file": "song-of-songs.json",
+   "chapters": 8,
+   "verses": 117,
+   "system": "prose"
+  },
+  {
+   "book": "Ruth",
+   "he": "רות",
+   "section": "Writings",
+   "file": "ruth.json",
+   "chapters": 4,
+   "verses": 85,
+   "system": "prose"
+  },
+  {
+   "book": "Lamentations",
+   "he": "איכה",
+   "section": "Writings",
+   "file": "lamentations.json",
+   "chapters": 5,
+   "verses": 154,
+   "system": "prose"
+  },
+  {
+   "book": "Ecclesiastes",
+   "he": "קהלת",
+   "section": "Writings",
+   "file": "ecclesiastes.json",
+   "chapters": 12,
+   "verses": 222,
+   "system": "prose"
+  },
+  {
+   "book": "Esther",
+   "he": "אסתר",
+   "section": "Writings",
+   "file": "esther.json",
+   "chapters": 10,
+   "verses": 167,
+   "system": "prose"
+  },
+  {
+   "book": "Daniel",
+   "he": "דניאל",
+   "section": "Writings",
+   "file": "daniel.json",
+   "chapters": 12,
+   "verses": 357,
+   "system": "prose"
+  },
+  {
+   "book": "Ezra",
+   "he": "עזרא",
+   "section": "Writings",
+   "file": "ezra.json",
+   "chapters": 10,
+   "verses": 280,
+   "system": "prose"
+  },
+  {
+   "book": "Nehemiah",
+   "he": "נחמיה",
+   "section": "Writings",
+   "file": "nehemiah.json",
+   "chapters": 13,
+   "verses": 405,
+   "system": "prose"
+  },
+  {
+   "book": "I Chronicles",
+   "he": "דברי הימים א",
+   "section": "Writings",
+   "file": "i-chronicles.json",
+   "chapters": 29,
+   "verses": 943,
+   "system": "prose"
+  },
+  {
+   "book": "II Chronicles",
+   "he": "דברי הימים ב",
+   "section": "Writings",
+   "file": "ii-chronicles.json",
+   "chapters": 36,
+   "verses": 822,
+   "system": "prose"
+  }
+ ],
+ "systems": {
+  "prose": "The standard 21 books. Selah implements this system.",
+  "poetic": "Psalms, Proverbs and Job (Sifrei Emet) use a DIFFERENT te'amim system — same Unicode marks, different grammar and melodies. NOT implemented; Selah warns instead of guessing."
+ }
+}

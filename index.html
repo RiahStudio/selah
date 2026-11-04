@@ -1,0 +1,2987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Selah — play the Hebrew Bible</title>
+  <meta name="description" content="Turn the cantillation marks of the Hebrew Bible into a playable melodic line. A DJ instrument: the te'amim become your melody layer over a beat.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f0f11'/><text x='16' y='23' font-size='19' text-anchor='middle' fill='%23ff5ca8' font-family='serif'>&#x05E1;</text></svg>">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Noto+Sans+Hebrew:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ------------------------------------------------------------------
+       RIAH INTERFACE SIGNATURE — tokens from
+       Riah Studio/brand/design-system/MASTER.md (2026-07-28).
+
+       Selah declared its palette as custom properties from the start, so
+       adopting the studio signature is a swap of THIS BLOCK ONLY — all 354
+       rules below inherit it untouched. Do not rewrite the stylesheet to
+       "apply the design system"; that would risk the instrument for nothing.
+
+       Left deliberately dark-only. MASTER's light mode is for dashboards read
+       in daylight; Selah is a performance instrument played in a dark room,
+       and its own language is the stronger one here (MASTER: "preserve a
+       product's existing language when it is already stronger").
+       ------------------------------------------------------------------ */
+    :root {
+      color-scheme: dark;
+      --bg-deep:    #0f0f11;   /* riah-bg */
+      --bg-main:    #141417;   /* riah-surface */
+      --bg-surface: #18181c38; /* riah-surface-raised, kept translucent as Selah had it */
+      --bg-panel:   #18181c;   /* riah-surface-raised */
+      --bg-elevated:#212127;
+      --border:     rgba(255,255,255,0.12);  /* riah-rule */
+      --border-hi:  rgba(255,255,255,0.16);  /* riah-rule-strong */
+      --text:       #ededef;   /* riah-ink */
+      --text-2:     #9a9aa2;   /* riah-body */
+      --text-mute:  #77777f;   /* riah-dim */
+      --accent:     #ff5ca8;   /* riah-pink — identity, current, primary action */
+      --accent-hi:  #ff8ec2;
+      --accent-dim: #8f3560;
+      --live:       #3fcf7f;   /* riah-keep — playing / healthy */
+      --live-dim:   #17573a;
+      --danger:     #f26d5b;   /* riah-discard */
+      --glow:       rgba(255,92,168,0.20);
+    }
+
+    html { background: var(--bg-deep); }
+
+    body {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      color: var(--text);
+      /* Flat, per MASTER: "No decorative gradients, glassmorphism, excessive
+         glow, or gratuitous grid wallpaper." Structure comes from rules. */
+      background: var(--bg-deep);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 22px 16px 40px;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 800px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .panel {
+      background: var(--bg-main);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(180deg, #1c1c23, var(--bg-main));
+      border: 1px solid var(--border);
+      border-radius: 12px 12px 0 0;
+      padding: 16px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .brand { display: flex; align-items: baseline; gap: 12px; }
+
+    /* Riah lockup — MASTER: written inline in app headers, never a badge or pill.
+       "Riah" is Instrument Serif italic in solid pink; the product name is Space
+       Grotesk in primary ink. The old spaced-out uppercase glow wordmark is gone;
+       the glow was decoration and MASTER rules it out. */
+    h1 { font-size: 22px; font-weight: 600; line-height: 1; }
+    .riah-lockup {
+      display: inline-flex; align-items: baseline; gap: 8px;
+      text-decoration: none; border-radius: 5px;
+    }
+    .riah-lockup:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .riah-wordmark {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-style: italic; font-weight: 400; color: var(--accent);
+      letter-spacing: 0;
+    }
+    .product-name {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 600; color: var(--text); letter-spacing: -0.01em;
+    }
+    .riah-lockup:hover .product-name { color: var(--accent-hi); }
+    .tagline {
+      font-size: 11px;
+      color: var(--text-mute);
+      letter-spacing: 0.4px;
+      font-weight: 500;
+    }
+    .tagline .heb { font-family: 'Noto Sans Hebrew', serif; color: var(--accent-dim); font-size: 13px; }
+    .beta-chip { align-self: center; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-dim); border: 1px solid var(--accent-dim); border-radius: 4px; padding: 2px 6px; line-height: 1; }
+
+    .header-controls { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+
+    .ctrl-group { display: flex; flex-direction: column; gap: 4px; }
+    .ctrl-group label {
+      font-size: 9px; font-weight: 600; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--text-mute);
+    }
+
+    select {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 13px;
+      background: var(--bg-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 6px 28px 6px 9px;
+      appearance: none; cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23a2a2ad'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 9px center;
+    }
+    select:focus { outline: none; border-color: var(--accent-dim); }
+
+    /* ── Hebrew display ── */
+    #display {
+      padding: 30px 26px 22px;
+      min-height: 168px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 18px;
+    }
+
+    #hebrew {
+      font-family: 'Noto Sans Hebrew', 'David', serif;
+      font-size: 38px; font-weight: 400; line-height: 1.85;
+      text-align: center; direction: rtl;
+      color: var(--text-2);
+      width: 100%;
+      max-height: 42vh; overflow-y: auto;           /* multi-verse setlists scroll */
+    }
+    #hebrew .word {
+      display: inline-block;
+      padding: 0 7px; border-radius: 6px;
+      transition: background 0.18s, box-shadow 0.18s;
+    }
+    #hebrew .word.lit { background: rgba(216,160,95,0.06); }
+    #hebrew .cl { transition: color 0.12s, text-shadow 0.12s; border-radius: 4px; }
+    /* the firing syllable — karaoke playhead */
+    #hebrew .cl.active {
+      color: var(--accent-hi);
+      text-shadow: 0 0 18px var(--glow), 0 0 4px var(--glow);
+    }
+
+    #readout {
+      display: flex; align-items: center; gap: 12px;
+      min-height: 30px; padding: 7px 18px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px; font-size: 13px;
+    }
+    #team-name { color: var(--accent); font-weight: 600; min-width: 110px; text-align: right; letter-spacing: 0.3px; }
+    #readout .arrow { color: var(--text-mute); font-size: 11px; }
+    #note-name {
+      font-family: 'Space Mono', monospace; font-weight: 700;
+      font-size: 14px; color: var(--text); min-width: 42px;
+    }
+    #readout .deg { font-size: 10px; color: var(--text-mute); letter-spacing: 1px; }
+    #empty-msg { color: var(--text-mute); font-size: 13px; font-style: italic; display: none; }
+
+    /* ── Transport ── */
+    #transport {
+      padding: 15px 22px;
+      display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+    }
+    .t-btns { display: flex; gap: 8px; }
+    .t-btn {
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 1px solid var(--border); background: var(--bg-elevated);
+      color: var(--text-2); font-size: 16px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.12s ease; line-height: 1;
+    }
+    .t-btn:hover { border-color: var(--accent-dim); color: var(--text); }
+    .t-btn:active { transform: scale(0.92); }
+    .t-btn.playing { border-color: var(--live); color: var(--live); box-shadow: 0 0 14px rgba(90,209,154,0.22); }
+    .t-btn.loop-on { border-color: var(--accent); color: var(--accent); background: rgba(216,160,95,0.08); }
+    .t-btn.hold-on {
+      border-color: var(--accent-hi); color: var(--accent-hi);
+      background: rgba(240,196,134,0.12); box-shadow: 0 0 14px var(--glow);
+    }
+    .t-btn.small { width: 36px; height: 36px; font-size: 13px; }
+
+    #metro { display: flex; gap: 7px; align-items: center; }
+    .dot {
+      width: 11px; height: 11px; border-radius: 50%;
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      transition: all 0.07s ease;
+    }
+    .dot.lit { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 7px rgba(216,160,95,0.5); }
+    .dot.down { background: var(--accent-hi); border-color: var(--accent-hi); box-shadow: 0 0 11px rgba(240,196,134,0.6); }
+
+    .slider-group { display: flex; align-items: center; gap: 9px; }
+    .slider-group label {
+      font-size: 9px; font-weight: 600; letter-spacing: 1.5px;
+      color: var(--text-mute); text-transform: uppercase;
+    }
+    input[type=range] {
+      -webkit-appearance: none; appearance: none;
+      width: 92px; height: 4px; background: var(--bg-elevated);
+      border-radius: 2px; outline: none; cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%;
+      background: var(--accent); border: 2px solid var(--bg-main); cursor: pointer;
+    }
+    input[type=range]::-moz-range-thumb {
+      width: 15px; height: 15px; border-radius: 50%;
+      background: var(--accent); border: 2px solid var(--bg-main); cursor: pointer;
+    }
+    .mono-val {
+      font-family: 'Space Mono', monospace; font-size: 13px; font-weight: 700;
+      color: var(--text); min-width: 30px; text-align: center;
+    }
+    .mini-btn {
+      font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 700;
+      letter-spacing: 1.5px; padding: 6px 9px; border-radius: 5px;
+      border: 1px solid var(--border); background: var(--bg-elevated);
+      color: var(--text-2); cursor: pointer; transition: all 0.12s;
+    }
+    .mini-btn:hover { border-color: var(--accent-dim); color: var(--text); }
+    .mini-btn:active { transform: scale(0.95); }
+    .mini-btn.flash { border-color: var(--accent); color: var(--accent); }
+    .mute-btn.muted { border-color: var(--danger); color: var(--danger); background: rgba(239,106,106,0.08); }
+
+    /* ── Section label ── */
+    .sec-lbl {
+      font-size: 9px; font-weight: 700; letter-spacing: 2.5px;
+      color: var(--accent-dim); text-transform: uppercase;
+      min-width: 52px;
+    }
+
+    /* ── Melody row (voice picker) ── */
+    #melody-row {
+      padding: 13px 22px;
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    }
+    .bank-tabs { display: flex; gap: 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .bank {
+      font-size: 10px; font-weight: 700; letter-spacing: 1.2px;
+      padding: 7px 11px; border: none; cursor: pointer;
+      background: var(--bg-elevated); color: var(--text-mute); transition: all 0.12s;
+    }
+    .bank.active { background: rgba(216,160,95,0.14); color: var(--accent); }
+    .rate-tabs { display: flex; gap: 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .rate {
+      font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 700;
+      padding: 7px 9px; border: none; cursor: pointer;
+      background: var(--bg-elevated); color: var(--text-mute); transition: all 0.12s;
+    }
+    .rate.active { background: rgba(216,160,95,0.14); color: var(--accent); }
+    .mini-btn.on { border-color: var(--accent); color: var(--accent-hi); background: rgba(216,160,95,0.1); }
+    .action-btn.rec-on { border-color: var(--danger); color: var(--danger); background: rgba(239,106,106,0.1); animation: recpulse 1.2s ease-in-out infinite; }
+    @keyframes recpulse { 0%,100% { box-shadow: 0 0 0 rgba(239,106,106,0); } 50% { box-shadow: 0 0 12px rgba(239,106,106,0.45); } }
+    .presets { display: flex; gap: 5px; }
+    .preset {
+      font-size: 11px; font-weight: 600; letter-spacing: 0.4px;
+      padding: 7px 12px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--bg-elevated);
+      color: var(--text-2); cursor: pointer; transition: all 0.12s;
+    }
+    .preset:hover { border-color: var(--accent-dim); color: var(--text); }
+    .preset.active {
+      border-color: var(--accent); color: var(--accent-hi);
+      background: rgba(216,160,95,0.1); box-shadow: 0 0 10px var(--glow) inset;
+    }
+    #sample-picker { display: none; align-items: center; gap: 8px; flex-wrap: wrap; }
+    #inst-search {
+      font-family: 'Space Grotesk', sans-serif; font-size: 12px;
+      background: var(--bg-panel); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 7px 10px; width: 150px;
+    }
+    #inst-search:focus { outline: none; border-color: var(--accent-dim); }
+    #inst-select { max-width: 210px; }
+    #inst-status { font-size: 10px; color: var(--text-mute); letter-spacing: 0.4px; min-width: 60px; }
+    #inst-status.ok { color: var(--live); }
+    #inst-status.err { color: var(--danger); }
+
+    /* ── Beat panel ── */
+    #beat { padding: 13px 22px; display: flex; flex-direction: column; gap: 11px; }
+    .beat-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .pat-chips { display: flex; gap: 5px; flex-wrap: wrap; }
+    .chip {
+      font-size: 11px; padding: 5px 11px; border-radius: 20px;
+      border: 1px solid var(--border); background: var(--bg-elevated);
+      color: var(--text-2); cursor: pointer; transition: all 0.12s;
+    }
+    .chip:hover { border-color: var(--accent-dim); color: var(--text); }
+    .chip.active { border-color: var(--accent); color: var(--accent-hi); background: rgba(216,160,95,0.1); }
+    #seq-grid { display: flex; flex-direction: column; gap: 4px; overflow-x: auto; padding-bottom: 2px; }
+    .seq-lane { display: flex; gap: 3px; align-items: center; }
+    .seq-lbl {
+      font-family: 'Space Mono', monospace; font-size: 9px; font-weight: 700;
+      letter-spacing: 1px; color: var(--text-mute); width: 44px; flex: none;
+    }
+    .seq-cell {
+      width: 27px; height: 24px; flex: none; border-radius: 4px;
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      cursor: pointer; transition: background 0.08s, border-color 0.08s;
+    }
+    .seq-cell:nth-child(4n+2) { border-left-color: var(--border-hi); }  /* beat boundaries (cells start at child 2 after label) */
+    .seq-cell:hover { border-color: var(--accent-dim); }
+    .seq-cell.on  { background: var(--accent-dim); border-color: var(--accent-dim); }
+    .seq-cell.acc { background: var(--accent); border-color: var(--accent-hi); box-shadow: 0 0 6px var(--glow); }
+    .seq-cell.now { outline: 2px solid rgba(90,209,154,0.55); outline-offset: -1px; }
+
+    /* ── Loop deck ── */
+    #loop-deck { padding: 13px 22px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    #drop-zone {
+      flex: 1; min-width: 220px; padding: 13px 16px;
+      border: 1.5px dashed var(--border-hi); border-radius: 8px;
+      color: var(--text-mute); font-size: 12px; text-align: center;
+      cursor: pointer; transition: all 0.15s; letter-spacing: 0.3px;
+    }
+    #drop-zone:hover, #drop-zone.over { border-color: var(--accent); color: var(--accent); background: rgba(216,160,95,0.05); }
+    #loop-loaded { display: none; align-items: center; gap: 12px; flex: 1; flex-wrap: wrap; }
+    #loop-name {
+      font-family: 'Space Mono', monospace; font-size: 11px; color: var(--live);
+      max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    #fs-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    #fs-key, #fs-q {
+      font-family: 'Space Grotesk', sans-serif; font-size: 12px;
+      background: var(--bg-panel); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px; padding: 7px 10px; width: 150px;
+    }
+    #fs-key:focus, #fs-q:focus { outline: none; border-color: var(--accent-dim); }
+    #fs-results { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+    .fs-item {
+      font-size: 11px; padding: 6px 10px; border-radius: 5px;
+      border: 1px solid var(--border); background: var(--bg-panel);
+      color: var(--text-2); cursor: pointer; display: flex; justify-content: space-between; gap: 10px;
+    }
+    .fs-item:hover { border-color: var(--accent-dim); color: var(--text); }
+    .fs-item .dur { color: var(--text-mute); font-family: 'Space Mono', monospace; font-size: 10px; }
+
+    /* ── Mixer ── */
+    #mixer { padding: 13px 22px; display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+    .strip { display: flex; align-items: center; gap: 8px; }
+    .strip label {
+      font-size: 9px; font-weight: 700; letter-spacing: 1.5px;
+      color: var(--text-mute); text-transform: uppercase; width: 52px;
+    }
+
+    /* ── MIDI bar ── */
+    #midi-bar {
+      padding: 13px 22px;
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    }
+    .action-btn {
+      font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 600;
+      padding: 8px 15px; border-radius: 6px; letter-spacing: 0.4px;
+      border: 1px solid var(--accent-dim); background: rgba(216,160,95,0.08);
+      color: var(--accent); cursor: pointer; transition: all 0.12s;
+    }
+    .action-btn:hover { background: rgba(216,160,95,0.16); border-color: var(--accent); }
+    .action-btn:active { transform: scale(0.97); }
+
+    .midi-out { display: flex; align-items: center; gap: 11px; margin-left: auto; }
+    .toggle { display: flex; align-items: center; gap: 7px; cursor: pointer; font-size: 12px; color: var(--text-2); }
+    .toggle input { display: none; }
+    .track {
+      width: 34px; height: 17px; border-radius: 9px;
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      position: relative; transition: all 0.2s;
+    }
+    .track::after {
+      content: ''; width: 13px; height: 13px; border-radius: 50%;
+      background: var(--text-mute); position: absolute; top: 1px; left: 1px; transition: all 0.2s;
+    }
+    .toggle input:checked + .track { background: var(--live-dim); border-color: var(--live); }
+    .toggle input:checked + .track::after { background: var(--live); left: 18px; }
+    #midi-device { max-width: 168px; font-size: 12px; }
+
+    /* ── Keys popover ── */
+    #keys-pop {
+      display: none; position: fixed; right: 18px; bottom: 18px; z-index: 50;
+      background: var(--bg-panel); border: 1px solid var(--border-hi); border-radius: 10px;
+      padding: 14px 18px; box-shadow: 0 10px 40px rgba(0,0,0,0.55);
+      font-size: 12px; color: var(--text-2); line-height: 2;
+    }
+    #keys-pop.open { display: block; }
+    #keys-pop b {
+      font-family: 'Space Mono', monospace; color: var(--accent);
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: 4px; padding: 1px 6px; font-size: 10px; margin-right: 7px;
+    }
+
+    /* ── Source / input ── */
+    #source {
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      border-radius: 0 0 12px 12px;
+      padding: 14px 22px 16px;
+      display: flex; flex-direction: column; gap: 11px;
+    }
+    .verse-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .verse-chips .lbl { font-size: 9px; letter-spacing: 1.5px; color: var(--text-mute); text-transform: uppercase; margin-right: 2px; }
+    #setlist {
+      display: none; flex-wrap: wrap; gap: 6px; align-items: center;
+      padding: 8px 10px; background: var(--bg-panel); border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    #setlist.visible { display: flex; }
+    #setlist .lbl { font-size: 9px; letter-spacing: 1.5px; color: var(--text-mute); text-transform: uppercase; margin-right: 2px; }
+    #setlist-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .set-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: 'Space Grotesk', sans-serif; font-size: 11px;
+      padding: 4px 6px 4px 10px; border-radius: 999px;
+      background: rgba(216,160,95,0.1); border: 1px solid var(--accent-dim); color: var(--accent);
+    }
+    .set-chip button {
+      width: 18px; height: 18px; border-radius: 50%; border: none;
+      background: transparent; color: var(--text-mute); cursor: pointer;
+      font-size: 12px; line-height: 1; padding: 0;
+    }
+    .set-chip button:hover { color: var(--danger); }
+    #setlist-clear {
+      font-family: 'Space Mono', monospace; font-size: 9px; letter-spacing: 1px;
+      padding: 4px 8px; border-radius: 4px; cursor: pointer;
+      border: 1px solid var(--border); background: transparent; color: var(--text-mute);
+    }
+    #setlist-clear:hover { color: var(--danger); border-color: var(--danger); }
+    .sef-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    #sef-ref {
+      font-family: 'Space Grotesk', sans-serif; font-size: 13px;
+      background: var(--bg-panel); color: var(--text);
+      border: 1px solid var(--border); border-radius: 6px;
+      padding: 10px 13px; width: min(340px, 100%); flex: 1 1 220px;
+    }
+    #sef-ref:focus { outline: none; border-color: var(--accent-dim); }
+    #sef-status { font-size: 11px; color: var(--text-mute); letter-spacing: 0.3px; }
+    #sef-status.ok { color: var(--live); }
+    #sef-status.err { color: var(--danger); }
+    .input-row { display: flex; gap: 10px; align-items: flex-end; }
+    #text-input {
+      flex: 1; font-family: 'Noto Sans Hebrew', serif; font-size: 17px;
+      background: var(--bg-panel); color: var(--text);
+      border: 1px solid var(--border); border-radius: 6px;
+      padding: 11px 13px; resize: vertical; min-height: 52px; line-height: 1.7; direction: rtl;
+    }
+    #text-input::placeholder { color: var(--text-mute); }
+    #text-input:focus { outline: none; border-color: var(--accent-dim); }
+    .load-btn {
+      font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 2px;
+      padding: 12px 18px; border-radius: 6px;
+      border: 1px solid var(--accent-dim); background: rgba(216,160,95,0.1);
+      color: var(--accent); cursor: pointer; transition: all 0.12s; white-space: nowrap;
+    }
+    .load-btn:hover { background: rgba(216,160,95,0.18); border-color: var(--accent); }
+    .load-btn:active { transform: scale(0.97); }
+    .load-btn.add {
+      border-color: var(--border); background: var(--bg-elevated); color: var(--text-2);
+    }
+    .load-btn.add:hover { border-color: var(--accent-dim); color: var(--accent); background: rgba(216,160,95,0.08); }
+    .sync-toggle {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase;
+      color: var(--text-mute); cursor: pointer; user-select: none;
+      padding: 4px 2px;
+    }
+    .sync-toggle input { accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer; }
+    .sync-toggle.on { color: var(--accent); }
+
+    footer {
+      text-align: center; margin-top: 14px;
+      font-size: 10.5px; color: var(--text-mute); letter-spacing: 0.3px;
+    }
+    footer .heb { font-family: 'Noto Sans Hebrew', serif; color: var(--accent-dim); }
+    footer .keys-hint { cursor: pointer; text-decoration: underline dotted; }
+    footer .keys-hint:hover { color: var(--text-2); }
+
+    @media (max-width: 620px) {
+      body { padding: 12px 8px 28px; }
+      header { padding: 13px 15px; }
+      h1 { font-size: 18px; letter-spacing: 4px; }
+      #display { padding: 20px 14px 16px; }
+      #hebrew { font-size: 27px; }
+      #transport, #melody-row, #beat, #loop-deck, #mixer, #midi-bar, #source { padding: 12px 15px; }
+      input[type=range] { width: 70px; }
+      .midi-out { margin-left: 0; }
+      .input-row { flex-direction: column; }
+      .load-btn { width: 100%; text-align: center; }
+    }
+    /* ==================================================================
+       PLUGIN LAYOUT  (brief: "find the most popular, most
+       loved synth plugins in this genre and make the layout closer to
+       their layouts.")
+
+       What the loved ones actually do — Serum 2, Vital, Cherry Audio,
+       Scaler-class tools — and what Selah was getting wrong:
+
+       1. A plugin fills a RECTANGLE. It is not a tall scrolling page.
+          Selah stacked nine panels vertically at 800px, which is the
+          single strongest "this is a web page" tell.
+       2. The SOURCE/PRESET BROWSER LIVES AT THE TOP. On every one of them
+          the top toolbar is where you load and browse. Selah's verse
+          browser (#source) sat near the BOTTOM — you picked what to play
+          last, after every control for playing it.
+       3. Modules are ZONED SIDE BY SIDE with labelled headers, not run in
+          one column: display large on the left, voice/mixer stacked right.
+       4. Performance lives in a BOTTOM STRIP — the keyboard/arp/sequencer
+          row is anchored under everything else.
+
+       Done with grid areas over the EXISTING DOM — no markup moved, no
+       ids touched, no JS aware of it. Reverting is deleting this block.
+       ================================================================== */
+    @media (min-width: 900px) {
+      #app { max-width: 1080px; }
+
+      /* PLAY is a rectangle: browser across the top, then the verse display
+         beside the transport. Three panels, no scroll, nothing else competing.
+         The other tabs stay a plain column — density is fine once it is behind
+         a door somebody opened on purpose. */
+      #app.tab-play {
+        display: grid; gap: 2px;
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+        grid-template-areas:
+          "top       top"
+          "browser   browser"
+          "display   transport"
+          "foot      foot";
+        align-content: start;
+      }
+      #app.tab-play > header     { grid-area: top; }
+      #app.tab-play > #source    { grid-area: browser; }
+      #app.tab-play > #display   { grid-area: display; }
+      #app.tab-play > #transport { grid-area: transport; }
+      #app.tab-play > footer     { grid-area: foot; }
+
+      /* The display is the plugin's "screen" — it holds the eye. */
+      #app.tab-play > #display {
+        display: flex; flex-direction: column; justify-content: center; min-height: 240px;
+      }
+      #app > #source { border-top: 1px solid var(--border-hi); padding-top: 12px; }
+    }
+
+    /* The footer says one thing now, so let it read like a sentence. */
+    footer b { color: var(--text); font-weight: 600; }
+    footer .heb { margin-left: 6px; }
+    footer .keys-hint { margin-left: 10px; }
+
+    /* Licence, in the info panel. Findable is the CC BY-SA standard, not prominent. */
+    .pop-credit {
+      margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+      font-size: 11px; line-height: 1.55; color: var(--text-mute);
+    }
+    .pop-credit a { color: var(--text-2); text-decoration: underline; }
+    .pop-credit a:hover { color: var(--accent); }
+
+    /* ---- tab bar -------------------------------------------------------
+       The whole point is that PLAY fits one screen with no scrolling. Every
+       other tab may be as dense as it likes; nobody opens BEAT by accident. */
+    #tabs {
+      display: flex; gap: 2px; margin-bottom: 2px;
+      border-bottom: 1px solid var(--border);
+    }
+    #tabs .tab {
+      background: none; border: 0; border-bottom: 2px solid transparent;
+      color: var(--text-mute); cursor: pointer;
+      font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 11px 18px; margin-bottom: -1px; min-height: 44px;
+    }
+    #tabs .tab:hover { color: var(--text); }
+    #tabs .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    #tabs .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+    /* Hidden by tab, not deleted. */
+    .panel[hidden], #source[hidden] { display: none !important; }
+
+    /* #source was doing FOUR jobs in one panel and standing 971px tall on its
+       own — the single biggest reason PLAY still scrolled after the tabs went
+       in. Two of the four are now legacy: the starter-verse chips and the
+       Sefaria fetch row both existed because there was no bundled Bible, and
+       there is one now (23,206 verses, offline, in the row above them). They
+       stay for the online build and for anything outside the bundle, but they
+       are not what PLAY should open on.
+       Kept in PLAY: the browse row, and the setlist — you need to see what is
+       actually loaded. */
+    #app.tab-play #source .verse-chips,
+    #app.tab-play #source .sef-row { display: none; }
+    #app.tab-play #source .more-sources { display: block; }
+    #app.tab-play #source.expanded .verse-chips,
+    #app.tab-play #source.expanded .sef-row { display: flex; }
+
+    .more-sources {
+      display: none; margin-top: 10px; background: none; border: 0;
+      color: var(--text-mute); cursor: pointer; padding: 6px 0; min-height: 32px;
+      font-family: 'Space Mono', monospace; font-size: 10px;
+      text-transform: uppercase; letter-spacing: 0.09em;
+    }
+    .more-sources:hover { color: var(--accent); }
+    .more-sources:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* Poetic-system notice — AMBER, not coral. Coral means "this is wrong"; this is
+       "this is honest, labelled uncertainty", which is a different thing and should
+       not read as a failure. */
+    #poetic-warn {
+      display: none; margin: 0 0 10px; padding: 10px 14px;
+      border: 1px solid var(--live-dim); border-left: 3px solid var(--accent-hi);
+      border-radius: 5px; background: var(--bg-panel);
+      font-size: 13px; line-height: 1.5; color: var(--text-2);
+    }
+    #poetic-warn b { color: var(--text); font-weight: 600; }
+
+    /* Offline notice — shown only when the audio engine could not load. */
+    #offline-warn {
+      display: none; margin: 0 0 2px; padding: 10px 14px;
+      border: 1px solid var(--accent-dim); border-left: 3px solid var(--accent);
+      border-radius: 5px; background: var(--bg-panel);
+      font-size: 13px; color: var(--text-2);
+    }
+    #offline-warn b { color: var(--text); font-weight: 600; }
+
+    /* ---- the browser row (bundled Tanach) ------------------------------ */
+    .browser {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding-bottom: 10px; margin-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .browser select {
+      background: var(--bg-elevated); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 8px 10px; min-height: 38px;
+      font-family: 'Space Grotesk', sans-serif; font-size: 13px;
+    }
+    .browser select:disabled { opacity: 0.45; }
+    .browser select:focus-visible, .browser button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    #br-book { min-width: 190px; }
+    #br-chap, #br-verse { min-width: 92px; }
+    .browser button[disabled] { opacity: 0.4; cursor: default; }
+    .br-status {
+      font-family: 'Space Mono', monospace; font-size: 10px;
+      text-transform: uppercase; letter-spacing: 0.09em; color: var(--text-mute);
+    }
+    .br-status.err { color: var(--danger); }
+    @media (max-width: 560px) {
+      #br-book, #br-chap, #br-verse { flex: 1 1 100%; min-width: 0; }
+    }
+
+    /* Below 900px there is no room for zones — fall back to the original
+       single column, but keep the browser near the top where it belongs.
+       `order` works because #app is still flex here.
+
+       NEGATIVE values on purpose: every sibling I don't name keeps the
+       default `order: 0`, so numbering these 0/1/2 would push them BEHIND
+       the untouched panels instead of in front. Only negatives pull ahead
+       of an unset default. */
+    @media (max-width: 899px) {
+      #app > header  { order: -3; }
+      #app > #source { order: -2; }
+      #app > #display{ order: -1; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <div class="brand">
+      <!-- ../ = the product page. The app is staged at /selah/play/, the landing at /selah/. -->
+      <h1><a class="riah-lockup" href="../" title="Selah — what it is"><span class="riah-wordmark">Riah</span><span class="product-name">Selah</span></a></h1>
+      <span class="beta-chip">beta</span>
+      <span class="tagline">play the Hebrew Bible &nbsp;·&nbsp; <span class="heb">&#x05E1;&#x05B6;&#x05DC;&#x05B8;&#x05D4;</span></span>
+    </div>
+    <div class="header-controls">
+      <div class="ctrl-group">
+        <!-- "Scale", not "Mode" (2026-07-30). Labelled "Mode" these three read as a
+             choice between musical TRADITIONS, which is what they can look like to
+             a newcomer. They are not. They are three closely-related Western scale settings
+             sharing five of seven degrees; natural minor and phrygian differ at exactly
+             one degree, used in 8.5% of the motif table. The real distance between, say,
+             Yemenite and Lithuanian cantillation is enormously larger. See
+             docs/THE-MUSICOLOGY.md. -->
+        <label for="mode-select">Scale</label>
+        <select id="mode-select"
+                title="Three Western scale settings, not three communal traditions. Freygish is an aesthetic choice: it sounds like the tradition to a modern ear.">
+          <option value="freygish" selected>Freygish (Ahavah Rabbah)</option>
+          <option value="minor">Natural Minor</option>
+          <option value="phrygian">Phrygian</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label for="key-select">Key</label>
+        <select id="key-select">
+          <option value="60">C</option>
+          <option value="61">C&#x266F;</option>
+          <option value="62" selected>D</option>
+          <option value="63">E&#x266D;</option>
+          <option value="64">E</option>
+          <option value="65">F</option>
+          <option value="66">F&#x266F;</option>
+          <option value="67">G</option>
+          <option value="68">A&#x266D;</option>
+          <option value="69">A</option>
+          <option value="70">B&#x266D;</option>
+          <option value="71">B</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label for="oct-select">Octave</label>
+        <select id="oct-select">
+          <option value="-2">-2</option>
+          <option value="-1">-1</option>
+          <option value="0" selected>0</option>
+          <option value="1">+1</option>
+          <option value="2">+2</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================================================================
+       TABS. Measured before this existed: 59 visible
+       controls, 37 of them on the first screen, 24 with no label, over 2.6
+       screens of SCROLL. A plugin never scrolls — it is a fixed rectangle.
+
+       The question that set the split: "wouldn't the 808, the mixer,
+       the loop deck all be included in the original program?" Yes. Scaler 2
+       and similar chord plugins — the closest things to this on the market — ship a
+       preview instrument and NOTHING ELSE; no mixer, no drum machine, no loop
+       deck, because "99% of the time" the plugin is routed out to the DAW that
+       already has all three. Their built-in sounds exist to audition, not to
+       mix.
+
+       So PLAY is the product: pick a verse, hear it, send it. The rest is real
+       and stays for standalone/DJ use — it just stops arriving all at once.
+       Nothing was deleted.
+       ================================================================== -->
+  <nav id="tabs" role="tablist" aria-label="Sections">
+    <button class="tab active" role="tab" data-tab="play"  aria-selected="true">Play</button>
+    <button class="tab"        role="tab" data-tab="sound" aria-selected="false">Sound</button>
+    <button class="tab"        role="tab" data-tab="beat"  aria-selected="false">Beat</button>
+    <button class="tab"        role="tab" data-tab="midi"  aria-selected="false">MIDI</button>
+  </nav>
+
+  <section id="display" class="panel">
+    <div id="hebrew" dir="rtl"></div>
+    <div id="readout">
+      <span id="team-name">&mdash;</span>
+      <span class="arrow">&rarr;</span>
+      <span id="note-name">&mdash;</span>
+      <span class="deg" id="deg-name"></span>
+    </div>
+    <div id="empty-msg">No cantillation marks found in this text.</div>
+  </section>
+
+  <section id="transport" class="panel">
+    <div class="t-btns">
+      <button class="t-btn" id="btn-play" title="Play / Stop everything (Space)">&#x25B6;</button>
+      <button class="t-btn" id="btn-stop" title="Stop">&#x25A0;</button>
+      <button class="t-btn" id="btn-loop" title="Loop the verse">&#x21BB;</button>
+      <button class="t-btn" id="btn-hold" title="Hold — loop this bar (H)">&#x2295;</button>
+    </div>
+    <div id="metro">
+      <div class="dot" data-beat="0"></div>
+      <div class="dot" data-beat="1"></div>
+      <div class="dot" data-beat="2"></div>
+      <div class="dot" data-beat="3"></div>
+    </div>
+    <div class="slider-group">
+      <label for="bpm-slider">BPM</label>
+      <input type="range" id="bpm-slider" min="60" max="160" value="75">
+      <span class="mono-val" id="bpm-val">75</span>
+      <button class="mini-btn" id="btn-tap" title="Tap a beat to set tempo (T)">TAP</button>
+    </div>
+  </section>
+
+  <section id="melody-row" class="panel">
+    <span class="sec-lbl">Melody</span>
+    <div class="bank-tabs">
+      <button class="bank active" id="bank-synth">SYNTH</button>
+      <button class="bank" id="bank-sample">SAMPLED</button>
+    </div>
+    <div class="presets" id="presets">
+      <button class="preset active" data-preset="lead">Lead</button>
+      <button class="preset" data-preset="pluck">Pluck</button>
+      <button class="preset" data-preset="bass">Bass</button>
+      <button class="preset" data-preset="keys">Keys</button>
+    </div>
+    <div id="sample-picker">
+      <input id="inst-search" type="text" placeholder="search instruments&hellip;" spellcheck="false">
+      <select id="inst-select"></select>
+      <span id="inst-status"></span>
+    </div>
+    <!-- Filled in only on the downloadable build. The sampled voices stream their
+         audio, so they are the one part of an "offline" copy that isn't. Saying so
+         here is cheaper than a user discovering silence on a plane. -->
+    <div id="offline-warn"></div>
+    <div class="slider-group">
+      <label>Rate</label>
+      <div class="rate-tabs">
+        <button class="rate" data-rate="0.5" title="Half-time">&frac12;&times;</button>
+        <button class="rate active" data-rate="1" title="Normal">1&times;</button>
+        <button class="rate" data-rate="2" title="Double-time">2&times;</button>
+      </div>
+    </div>
+    <button class="mini-btn" id="btn-bass" title="Bass follow &mdash; the phrase anchors, an octave down">BASS</button>
+    <div class="slider-group" style="margin-left:auto">
+      <label for="filter-slider">Filter</label>
+      <input type="range" id="filter-slider" min="0" max="100" value="90" title="Melody filter sweep (&uarr;/&darr;)">
+    </div>
+    <div class="slider-group">
+      <label for="dly-slider">Dly</label>
+      <input type="range" id="dly-slider" min="0" max="100" value="10" style="width:58px">
+    </div>
+    <div class="slider-group">
+      <label for="verb-slider">Verb</label>
+      <input type="range" id="verb-slider" min="0" max="100" value="14" style="width:58px">
+    </div>
+  </section>
+
+  <section id="beat" class="panel">
+    <div class="beat-top">
+      <span class="sec-lbl">Beat</span>
+      <button class="t-btn small" id="btn-drums" title="Drums on/off (B)">&#x25B6;</button>
+      <label class="sync-toggle on" id="sync-label" title="When on, Play starts the beat and the verse together from the top">
+        <input type="checkbox" id="sync-start" checked>
+        <span>SYNC</span>
+      </label>
+      <select id="drum-machine" title="Drum machine"></select>
+      <div class="pat-chips" id="pat-chips"></div>
+      <div class="slider-group">
+        <label for="drum-filter">Filter</label>
+        <input type="range" id="drum-filter" min="0" max="100" value="100">
+      </div>
+      <div class="slider-group">
+        <label for="swing-slider">Swing</label>
+        <input type="range" id="swing-slider" min="0" max="100" value="0">
+      </div>
+    </div>
+    <div id="seq-grid"></div>
+  </section>
+
+  <section id="loop-deck" class="panel">
+    <span class="sec-lbl">Loop</span>
+    <div id="drop-zone">drop an audio loop here &mdash; or click to pick a file</div>
+    <input type="file" id="loop-file" accept="audio/*" style="display:none">
+    <div id="loop-loaded">
+      <span id="loop-name"></span>
+      <div class="slider-group">
+        <label for="loop-rate">Pitch</label>
+        <input type="range" id="loop-rate" min="50" max="200" value="100" title="Playback rate — beatmatch by ear">
+        <span class="mono-val" id="loop-rate-val">1.00</span>
+      </div>
+      <button class="mini-btn" id="loop-fit" title="Stretch the loop to whole bars at the current BPM">FIT</button>
+      <div class="slider-group">
+        <label for="loop-filter">Filter</label>
+        <input type="range" id="loop-filter" min="0" max="100" value="100">
+      </div>
+      <button class="mini-btn" id="loop-clear">&#x2715;</button>
+    </div>
+    <div id="fs-row">
+      <button class="mini-btn" id="fs-key-btn" title="Freesound.org loop search — needs a free API key">FREESOUND</button>
+      <input id="fs-key" type="text" placeholder="paste API key" style="display:none" spellcheck="false">
+      <input id="fs-q" type="text" placeholder="search loops&hellip;" style="display:none" spellcheck="false">
+      <button class="mini-btn" id="fs-go" style="display:none">GO</button>
+    </div>
+    <div id="fs-results"></div>
+  </section>
+
+  <section id="mixer" class="panel">
+    <span class="sec-lbl">Mix</span>
+    <div class="strip">
+      <label>Melody</label>
+      <input type="range" id="mix-mel" min="0" max="100" value="80">
+      <button class="mini-btn mute-btn" id="mute-mel" title="Mute melody (1)">M</button>
+    </div>
+    <div class="strip">
+      <label>Drums</label>
+      <input type="range" id="mix-drum" min="0" max="100" value="80">
+      <button class="mini-btn mute-btn" id="mute-drum" title="Mute drums (2)">M</button>
+    </div>
+    <div class="strip">
+      <label>Loop</label>
+      <input type="range" id="mix-loop" min="0" max="100" value="75">
+      <button class="mini-btn mute-btn" id="mute-loop" title="Mute loop (3)">M</button>
+    </div>
+  </section>
+
+  <section id="midi-bar" class="panel">
+    <button class="action-btn" id="btn-export">&#x2193; Export MIDI</button>
+    <button class="action-btn" id="btn-rec" title="Record the master output to a file (R)">&#x25CF; REC</button>
+    <button class="mini-btn" id="btn-keys" title="Keyboard shortcuts (?)">KEYS</button>
+    <div class="midi-out">
+      <label class="toggle">
+        <input type="checkbox" id="midi-toggle">
+        <span class="track"></span>
+        <span>Web MIDI out</span>
+      </label>
+      <select id="midi-device" disabled><option value="">No devices</option></select>
+    </div>
+  </section>
+
+  <section id="source">
+    <!-- The browser. Bundled Tanach, no network. This is the toolbar every
+         synth has and Selah didn't: pick what to play before you play it. -->
+    <div class="browser" id="browser">
+      <span class="lbl">Browse</span>
+      <select id="br-book" aria-label="Book"><option value="">Loading&hellip;</option></select>
+      <select id="br-chap" aria-label="Chapter" disabled></select>
+      <select id="br-verse" aria-label="Verse" disabled></select>
+      <button class="load-btn" id="br-play" disabled title="Load this into the setlist">LOAD</button>
+      <button class="load-btn add" id="br-add" disabled title="Add to the setlist">ADD</button>
+      <span id="br-status" class="br-status"></span>
+    </div>
+    <!-- Shown only for Psalms / Proverbs / Job. See showPoeticWarning(). -->
+    <div id="poetic-warn"></div>
+    <!-- Reveals the starter chips + the online fetch row, which PLAY hides. -->
+    <button type="button" class="more-sources" id="more-sources"
+            aria-expanded="false">+ starter verses &amp; online fetch</button>
+
+    <div class="verse-chips" id="verse-chips">
+      <span class="lbl">Starter verses</span>
+      <!-- populated from VERSES -->
+    </div>
+    <div id="setlist">
+      <span class="lbl">Setlist</span>
+      <div id="setlist-chips"></div>
+      <button type="button" id="setlist-clear" title="Clear the setlist">CLEAR</button>
+    </div>
+    <div class="sef-row">
+      <input id="sef-ref" type="text" placeholder="One verse, a range, or a chapter &mdash; Genesis 1:1-5 &middot; Psalms 150 &middot; Exodus 15:1-18" spellcheck="false">
+      <button class="load-btn" id="btn-sef" title="Replace the setlist with this passage">FETCH</button>
+      <button class="load-btn add" id="btn-sef-add" title="Add this passage to the setlist">ADD</button>
+      <span id="sef-status"></span>
+    </div>
+    <div class="input-row">
+      <textarea id="text-input" dir="rtl" rows="2"
+        placeholder="Paste Hebrew text with cantillation marks (te'amim)&hellip;"></textarea>
+      <button class="load-btn" id="btn-load" title="Replace the setlist with this text">LOAD</button>
+      <button class="load-btn add" id="btn-load-add" title="Add this text to the setlist">ADD</button>
+    </div>
+  </section>
+
+  <!-- The footer is the last thing read and was doing three jobs badly: a claim, a
+       keyboard link and a licence line, run together with middots. It now says one
+       thing. The licence moved into the info panel — still findable, which is all
+       CC BY-SA asks, and off the face of the instrument. -->
+  <footer>
+    <b>Play the Bible.</b> Every word of the Hebrew carries a musical mark, written into the
+    text and copied for a thousand years. Now you can hear it.
+    <span class="heb">&#x05E1;&#x05B6;&#x05DC;&#x05B8;&#x05D4;</span>
+    <span class="keys-hint" id="keys-hint">keys &amp; info</span>
+  </footer>
+
+  <div id="keys-pop">
+    <div><b>Space</b> play / stop everything</div>
+    <div><b>B</b> drums arm / off (SYNC keeps them locked to Play)</div>
+    <div><b>H</b> hold &mdash; loop this bar</div>
+    <div><b>1 2 3</b> mute melody / drums / loop</div>
+    <div><b>&larr; &rarr;</b> nudge BPM</div>
+    <div><b>&uarr; &darr;</b> melody filter</div>
+    <div><b>T</b> tap tempo</div>
+    <div><b>R</b> record on / off</div>
+    <!-- Licence lives here, not on the face of the instrument. CC BY-SA asks for
+         attribution that is reasonable to the medium — an info panel is exactly how
+         every app does it. Findable, not shouted. Do not delete it. -->
+    <div class="pop-credit">
+      Hebrew text: <a href="https://he.wikisource.org/wiki/Miqra_according_to_the_Masorah"
+        target="_blank" rel="noopener">Miqra according to the Masorah</a>,
+      CC&nbsp;BY-SA, via <a href="https://www.sefaria.org/" target="_blank" rel="noopener">Sefaria</a>.
+      The text stays CC&nbsp;BY-SA and is never re-licensed &mdash; Selah is MIT-licensed software only.
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ════════════════════════════════════════════════════════════════
+   *  SELAH — the cantillation of the Hebrew Bible, as a playable line.
+   *
+   *  The te'amim (cantillation marks, U+0591–U+05AE) are an ancient
+   *  musical notation baked into the biblical text. This reads them
+   *  out, maps each to a small fixed motif, and plays the result as a
+   *  melody you can DJ over a beat. Deterministic: the same verse
+   *  always produces the same tune.
+   *
+   *  v2.1 — SYNC start (beat + verse lock from the top) + multi-verse
+   *  setlist (stack passages / fetch ranges & chapters). Still one clock:
+   *  everything rides Tone.Transport on one shared native AudioContext.
+   * ════════════════════════════════════════════════════════════════ */
+
+  /* ── Starter verses (full cantillation). VERIFIED 2026-07-14 against
+   *    Sefaria's "Tanach with Ta'amei Hamikra" by live browser check:
+   *    all three are canonically equivalent (NFC/NFD) to the source and
+   *    produce the identical te'amim event sequence. Default = Gen 1:1.
+   *    Paste anything into the box, or FETCH any ref, to play it. ── */
+  const VERSES = {
+    'Genesis 1:1':
+      'בְּרֵאשִׁ֖ית בָּרָ֣א אֱלֹהִ֑ים אֵ֥ת הַשָּׁמַ֖יִם וְאֵ֥ת הָאָֽרֶץ׃',
+    'Genesis 1:3':
+      'וַיֹּ֥אמֶר אֱלֹהִ֖ים יְהִ֣י א֑וֹר וַֽיְהִי־אֽוֹר׃',
+    'Shema (Deut 6:4)':
+      'שְׁמַ֖ע יִשְׂרָאֵ֑ל יְהוָ֥ה אֱלֹהֵ֖ינוּ יְהוָ֥ה ׀ אֶחָֽד׃',
+  };
+  const DEFAULT_VERSE = 'Genesis 1:1';
+
+  /* ════════════════════════════════════════════════════════════════
+   *  SCALES / MODES — semitone offsets from the tonic per degree.
+   *  Freygish = Ahavah Rabbah = Phrygian-dominant: 1 ♭2 3 4 5 ♭6 ♭7.
+   *  That augmented 2nd between ♭2 and 3 is the "Jewish/Middle-Eastern"
+   *  sound. Keep it the default for the cantillation to feel right.
+   * ════════════════════════════════════════════════════════════════ */
+  const MODES = {
+    freygish: { name: 'Freygish (Ahavah Rabbah)', intervals: [0, 1, 4, 5, 7, 8, 10] },
+    minor:    { name: 'Natural Minor',            intervals: [0, 2, 3, 5, 7, 8, 10] },
+    phrygian: { name: 'Phrygian',                 intervals: [0, 1, 3, 5, 7, 8, 10] },
+  };
+
+  const NOTE_NAMES = ['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+  const TONE_NAMES = ['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+  const DEG_LABEL  = ['1','♭2','3','4','5','♭6','♭7','8','♭9','10','11','12'];
+
+  function midiToName(m) { return NOTE_NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1); }
+  function midiToTone(m) { return TONE_NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1); }
+
+  /* degree → MIDI note, wrapping octaves through the mode */
+  function degreeToMidi(degree, tonic, intervals) {
+    const oct = Math.floor(degree / intervals.length);
+    const idx = ((degree % intervals.length) + intervals.length) % intervals.length;
+    let m = tonic + intervals[idx] + oct * 12;
+    return Math.max(0, Math.min(127, m));
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+   *  TE'AMIM MOTIF TABLE  ←—— HAND-TUNE HERE
+   *
+   *  Each te'am → a short motif of 1–3 notes: [scaleDegree, beats].
+   *  Scale degrees in the active mode (Freygish/D shown for reference):
+   *     0=root(D)  1=♭2(Eb)  2=3rd(F#)  3=4th(G)
+   *     4=5th(A)   5=♭6(Bb)  6=♭7(C)    7=octave(D')
+   *  Duration: 1 = a quarter note.  Change a number → reshape the tune.
+   *
+   *  Two families, per the masoretic grammar:
+   *   • DISJUNCTIVES (type 'D') — pause/divide. LONGER notes, lower &
+   *     cadential degrees, phrase-ending shapes.
+   *   • CONJUNCTIVES (type 'C') — connect/run-on. SHORTER notes,
+   *     passing tones that lead into the next accent.
+   * ════════════════════════════════════════════════════════════════ */
+  const TEAMIM = {
+
+    /* ── DISJUNCTIVES — phrase endings, longer notes ──────────────── */
+    0x0591: { name: 'Etnahta', type: 'D',           // mid-verse grand pause → rest on the 5th
+      notes: [[4, 1.5], [2, 0.5]] },                  //  A~~~  F#
+    0x0592: { name: 'Segol', type: 'D',
+      notes: [[6, 0.5], [5, 0.5], [4, 1]] },          //  C  Bb  A~~
+    0x0593: { name: 'Shalshelet', type: 'D',          // rare & dramatic — an oscillating "chain"
+      notes: [[2, 0.5], [3, 0.5], [2, 0.5], [1, 0.5]] }, // F# G F# Eb
+    0x0594: { name: 'Zaqef Qatan', type: 'D',
+      notes: [[4, 0.5], [3, 1]] },                    //  A  G~~
+    0x0595: { name: 'Zaqef Gadol', type: 'D',
+      notes: [[4, 0.5], [3, 0.5], [2, 1]] },          //  A  G  F#~~
+    0x0596: { name: 'Tipeha', type: 'D',              // anticipation just before the cadence
+      notes: [[1, 0.5], [0, 0.5]] },                  //  Eb  D
+    0x0597: { name: 'Revia', type: 'D',               // a held, resting 4th
+      notes: [[3, 1.5]] },                            //  G~~~
+    0x0598: { name: 'Zarqa', type: 'D',               // upper-register descent
+      notes: [[6, 0.5], [5, 0.5], [4, 1]] },          //  C  Bb  A~~
+    0x0599: { name: 'Pashta', type: 'D',              // leaping separator
+      notes: [[4, 0.5], [2, 0.5]] },                  //  A  F#
+    0x059A: { name: 'Yetiv', type: 'D',
+      notes: [[3, 0.5], [2, 0.5]] },                  //  G  F#
+    0x059B: { name: 'Tevir', type: 'D',               // step-wise descent
+      notes: [[5, 0.5], [4, 0.5], [3, 0.5]] },        //  Bb  A  G
+    0x059C: { name: 'Geresh', type: 'D',              // single ascending stroke
+      notes: [[2, 0.5], [3, 0.5], [4, 0.5]] },        //  F#  G  A
+    0x059D: { name: 'Geresh Muqdam', type: 'D',
+      notes: [[2, 0.5], [4, 0.5]] },                  //  F#  A
+    0x059E: { name: 'Gershayim', type: 'D',           // double stroke
+      notes: [[2, 0.25], [3, 0.25], [4, 0.25], [3, 0.25]] }, // F# G A G
+    0x059F: { name: 'Qarney Para', type: 'D',         // rarest — wide horns
+      notes: [[6, 0.5], [4, 0.5], [6, 0.5]] },        //  C  A  C
+    0x05A0: { name: 'Telisha Gedola', type: 'D',      // descent from the octave
+      notes: [[7, 0.5], [6, 0.5], [5, 0.5]] },        //  D'  C  Bb
+    0x05A1: { name: 'Pazer', type: 'D',               // wide arpeggiated descent
+      notes: [[6, 0.5], [4, 0.5], [2, 0.5]] },        //  C  A  F#
+    0x05A2: { name: 'Atnah Hafukh', type: 'D',
+      notes: [[4, 1], [2, 0.5]] },                    //  A~~  F#
+
+    /* ── CONJUNCTIVES — connectors, shorter passing notes ─────────── */
+    0x05A3: { name: 'Munah', type: 'C',               // resting connector on the 4th
+      notes: [[3, 0.5]] },                            //  G
+    0x05A4: { name: 'Mahapakh', type: 'C',            // quick ascending pair
+      notes: [[2, 0.25], [3, 0.25]] },                //  F#  G
+    0x05A5: { name: 'Merkha', type: 'C',              // the signature Freygish leap (aug 2nd)
+      notes: [[1, 0.25], [2, 0.25]] },                //  Eb  F#
+    0x05A6: { name: 'Merkha Kefula', type: 'C',       // doubled ascending run
+      notes: [[1, 0.25], [2, 0.25], [3, 0.25]] },     //  Eb  F#  G
+    0x05A7: { name: 'Darga', type: 'C',               // stepping up off the root
+      notes: [[0, 0.25], [1, 0.25], [2, 0.25]] },     //  D  Eb  F#
+    0x05A8: { name: 'Qadma', type: 'C',               // quick step down
+      notes: [[4, 0.25], [3, 0.25]] },                //  A  G
+    0x05A9: { name: 'Telisha Qetana', type: 'C',
+      notes: [[5, 0.25], [4, 0.25]] },                //  Bb  A
+    0x05AA: { name: 'Yerah Ben Yomo', type: 'C',
+      notes: [[3, 0.25], [2, 0.25]] },                //  G  F#
+    0x05AB: { name: 'Ole', type: 'C',
+      notes: [[2, 0.25], [4, 0.5]] },                 //  F#  A~
+    0x05AC: { name: 'Iluy', type: 'C',
+      notes: [[3, 0.5]] },                            //  G
+    0x05AD: { name: 'Dehi', type: 'C',
+      notes: [[1, 0.25], [0, 0.25]] },                //  Eb  D
+    0x05AE: { name: 'Zinor', type: 'D',
+      notes: [[6, 0.5], [4, 0.5]] },                  //  C  A
+  };
+
+  /* Sof Passuq (U+05C3) — end of verse. The full cadence home to the
+     tonic, longest note. This is the "resolve / drop" of the phrase. */
+  const SOF_PASSUQ = { name: 'Sof Passuq', type: 'cadence',
+    notes: [[2, 0.5], [1, 0.5], [0, 2]] };            //  F#  Eb  D~~~~
+
+  /* ════════════════════════════════════════════════════════════════
+   *  SYNTH PRESETS — the original 4 voices, kept as the SYNTH bank.
+   *  Each builds a fresh Tone instrument; `vib` sets vibrato depth.
+   * ════════════════════════════════════════════════════════════════ */
+  const PRESETS = {
+    lead: { vib: 0.08, trim: -3, make: () => new Tone.MonoSynth({
+        oscillator: { type: 'sawtooth' },
+        filter: { type: 'lowpass', Q: 1 },
+        envelope: { attack: 0.03, decay: 0.18, sustain: 0.6, release: 0.5 },
+        filterEnvelope: { attack: 0.02, decay: 0.15, sustain: 0.5, release: 0.4, baseFrequency: 300, octaves: 2.4 },
+      }) },
+    pluck: { vib: 0, trim: 0, make: () => new Tone.Synth({
+        oscillator: { type: 'triangle' },
+        envelope: { attack: 0.004, decay: 0.24, sustain: 0.0, release: 0.3 },
+      }) },
+    bass: { vib: 0, trim: -2, make: () => new Tone.MonoSynth({
+        oscillator: { type: 'square' },
+        filter: { type: 'lowpass', Q: 2 },
+        envelope: { attack: 0.02, decay: 0.2, sustain: 0.7, release: 0.3 },
+        filterEnvelope: { attack: 0.01, decay: 0.2, sustain: 0.4, release: 0.2, baseFrequency: 120, octaves: 2 },
+      }) },
+    keys: { vib: 0.04, trim: -4, make: () => new Tone.FMSynth({
+        harmonicity: 2, modulationIndex: 6,
+        oscillator: { type: 'sine' }, modulation: { type: 'triangle' },
+        envelope: { attack: 0.01, decay: 0.3, sustain: 0.3, release: 0.9 },
+        modulationEnvelope: { attack: 0.02, decay: 0.2, sustain: 0.2, release: 0.5 },
+      }) },
+  };
+
+  /* ════════════════════════════════════════════════════════════════
+   *  GM INSTRUMENT LIBRARY — the 128 General MIDI soundfont names
+   *  (Gleitzman soundfont naming, which is what smplr's Soundfont
+   *  player loads). Grouped into the 16 standard GM families for the
+   *  picker. Samples stream from the hosted soundfont CDN — nothing
+   *  is downloaded to disk, instruments load lazily on selection.
+   * ════════════════════════════════════════════════════════════════ */
+  const GM_FAMILIES = ['Piano','Chromatic Percussion','Organ','Guitar','Bass','Strings',
+    'Ensemble','Brass','Reed','Pipe','Synth Lead','Synth Pad','Synth FX','Ethnic','Percussive','Sound FX'];
+  const GM_NAMES = [
+    'acoustic_grand_piano','bright_acoustic_piano','electric_grand_piano','honkytonk_piano',
+    'electric_piano_1','electric_piano_2','harpsichord','clavinet',
+    'celesta','glockenspiel','music_box','vibraphone','marimba','xylophone','tubular_bells','dulcimer',
+    'drawbar_organ','percussive_organ','rock_organ','church_organ','reed_organ','accordion','harmonica','tango_accordion',
+    'acoustic_guitar_nylon','acoustic_guitar_steel','electric_guitar_jazz','electric_guitar_clean',
+    'electric_guitar_muted','overdriven_guitar','distortion_guitar','guitar_harmonics',
+    'acoustic_bass','electric_bass_finger','electric_bass_pick','fretless_bass',
+    'slap_bass_1','slap_bass_2','synth_bass_1','synth_bass_2',
+    'violin','viola','cello','contrabass','tremolo_strings','pizzicato_strings','orchestral_harp','timpani',
+    'string_ensemble_1','string_ensemble_2','synth_strings_1','synth_strings_2',
+    'choir_aahs','voice_oohs','synth_choir','orchestra_hit',
+    'trumpet','trombone','tuba','muted_trumpet','french_horn','brass_section','synth_brass_1','synth_brass_2',
+    'soprano_sax','alto_sax','tenor_sax','baritone_sax','oboe','english_horn','bassoon','clarinet',
+    'piccolo','flute','recorder','pan_flute','blown_bottle','shakuhachi','whistle','ocarina',
+    'lead_1_square','lead_2_sawtooth','lead_3_calliope','lead_4_chiff',
+    'lead_5_charang','lead_6_voice','lead_7_fifths','lead_8_bass__lead',
+    'pad_1_new_age','pad_2_warm','pad_3_polysynth','pad_4_choir',
+    'pad_5_bowed','pad_6_metallic','pad_7_halo','pad_8_sweep',
+    'fx_1_rain','fx_2_soundtrack','fx_3_crystal','fx_4_atmosphere',
+    'fx_5_brightness','fx_6_goblins','fx_7_echoes','fx_8_scifi',
+    'sitar','banjo','shamisen','koto','kalimba','bagpipe','fiddle','shanai',
+    'tinkle_bell','agogo','steel_drums','woodblock','taiko_drum','melodic_tom','synth_drum','reverse_cymbal',
+    'guitar_fret_noise','breath_noise','seashore','bird_tweet','telephone_ring','helicopter','applause','gunshot',
+  ];
+  function prettyGM(n) {
+    return n.replace(/__/g, ' + ').replace(/_/g, ' ')
+            .replace(/\b\w/g, c => c.toUpperCase()).replace(/\bFx\b/g, 'FX');
+  }
+  const SMPLR_URL = 'https://unpkg.com/smplr@1.0.0/dist/index.mjs';  // pinned
+
+  /* ── Drum machines + starter patterns ─────────────────────────────
+   *  Lanes are fixed: KICK / SNARE / HAT / CLAP. 16 steps per bar.
+   *  0 = off, 1 = hit, 2 = accent. Click a cell to cycle. */
+  const DRUM_MACHINES = ['TR-808', 'LM-2', 'Casio-RZ1', 'MFB-512', 'Roland CR-8000'];
+  const DRUM_LANES = ['kick', 'snare', 'hat', 'clap'];
+  const PATTERNS = {
+    'FLOOR': {
+      kick:  [2,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+      snare: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+      hat:   [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
+      clap:  [0,0,0,0, 2,0,0,0, 0,0,0,0, 2,0,0,0],
+    },
+    'BOOM BAP': {
+      kick:  [2,0,0,0, 0,0,0,1, 0,0,1,0, 0,0,0,0],
+      snare: [0,0,0,0, 2,0,0,0, 0,0,0,0, 2,0,0,0],
+      hat:   [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,1],
+      clap:  [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+    },
+    'HALF-TIME': {
+      kick:  [2,0,0,0, 0,0,0,0, 0,1,0,0, 0,0,0,0],
+      snare: [0,0,0,0, 0,0,0,0, 2,0,0,0, 0,0,0,0],
+      hat:   [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,2,0],
+      clap:  [0,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0],
+    },
+    'TRAP': {
+      kick:  [2,0,0,0, 0,0,1,0, 0,0,1,0, 0,0,0,0],
+      snare: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+      hat:   [1,0,1,0, 1,1,1,0, 1,0,1,0, 1,1,1,1],
+      clap:  [0,0,0,0, 0,0,0,0, 2,0,0,0, 0,0,0,0],
+    },
+    'CLEAR': {
+      kick:  [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+      snare: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+      hat:   [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+      clap:  [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+    },
+  };
+  function copyPattern(p) {
+    const o = {};
+    DRUM_LANES.forEach(l => { o[l] = p[l].slice(); });
+    return o;
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+   *  STATE
+   * ════════════════════════════════════════════════════════════════ */
+  const TPB = 192;            // Tone.js transport ticks per quarter note (its default PPQ)
+  const BAR = TPB * 4;        // one 4/4 bar in ticks
+
+  const S = {
+    bpm: 75, mode: 'freygish', tonic: 62, octave: 0,
+    loop: false, playing: false,
+    syncStart: true,          // Play starts beat + verse together from tick 0
+    preset: 'lead', filter: 90, dly: 10, verb: 14,
+    rate: 1,                  // melody speed: 0.5 half-time, 1, 2 double-time
+    bassOn: false,            // bass-follow layer (phrase anchors, octave down)
+    voiceMode: 'synth', sampleName: null, sampler: null,
+    midiEnabled: false, midiOut: null, midiAccess: null,
+    parsed: { words: [], clusters: [], events: [] },
+    verseName: DEFAULT_VERSE,
+    setlist: [],              // [{ id, name, text }] — stacked passages
+    _setlistId: 0,
+    /* audio graph (lazy — built on first gesture) */
+    audioReady: false, audioCtx: null, smplr: null, smplrP: null,
+    synth: null, bassSynth: null, vibrato: null, melChan: null, flt: null, delay: null, reverb: null,
+    sampleGain: null, drumGain: null, drumFlt: null, drumChan: null,
+    loopFlt: null, loopChan: null, recorder: null, recOn: false,
+    /* transport */
+    melodyPart: null, bassPart: null,
+    melodyStartTick: 0, melodyRawTicks: 0, melodyPadTicks: 0,
+    metroId: null, autoStopId: null, drumRepeatId: null,
+    /* drums */
+    drumOn: false, machine: 'TR-808', dm: null, laneMap: null,
+    pattern: copyPattern(PATTERNS['BOOM BAP']), patName: 'BOOM BAP',
+    drumFilter: 100, swing: 0,
+    /* loop deck */
+    loopPlayer: null, loopBuffer: null, loopName: '', loopRate: 1, loopFilter: 100,
+    /* hold */
+    hold: false, holdStart: 0, holdEnd: 0,
+    /* mixer */
+    mix: { mel: 80, drum: 80, loop: 75, melMute: false, drumMute: false, loopMute: false },
+  };
+  const samplerCache = {};    // instrument name → loaded smplr instance
+
+  const effTonic = () => S.tonic + S.octave * 12;
+
+  /* ════════════════════════════════════════════════════════════════
+   *  PARSER — Hebrew text → grapheme clusters + ordered events.
+   *
+   *  Walks by code point. A "cluster" = one base consonant plus the
+   *  vowel-points and cantillation marks stacked on it (one syllable's
+   *  worth of glyphs). Each cluster that carries a te'am becomes an
+   *  event. Storing clusters (not just words) lets the playhead light
+   *  the exact firing syllable, karaoke-style.
+   * ════════════════════════════════════════════════════════════════ */
+  function isTeam(c)  { return c >= 0x0591 && c <= 0x05AE; }
+  function isMark(c)  {  // niqqud + te'amim that stack on a base letter
+    return (c >= 0x0591 && c <= 0x05BD) || c === 0x05BF ||
+            c === 0x05C1 || c === 0x05C2 || c === 0x05C4 || c === 0x05C5 || c === 0x05C7;
+  }
+
+  function parseText(text) {
+    const words = [], clusters = [], events = [];
+    let word = null, cluster = null;
+
+    function closeCluster() {
+      if (!cluster) return;
+      const id = clusters.length;
+      cluster.id = id;
+      clusters.push(cluster);
+      if (word) word.clusterIds.push(id);
+      if (cluster.teamCode != null) {
+        const motif = cluster.teamCode === 0x05C3 ? SOF_PASSUQ : TEAMIM[cluster.teamCode];
+        if (motif) events.push({ teamCode: cluster.teamCode, motif: motif, clusterId: id });
+      }
+      cluster = null;
+    }
+    function closeWord() {
+      closeCluster();
+      if (word && word.clusterIds.length) words.push(word);
+      word = null;
+    }
+    function ensureWord() { if (!word) word = { clusterIds: [] }; }
+
+    for (const ch of Array.from(text)) {        // Array.from = codepoint-aware
+      const cp = ch.codePointAt(0);
+
+      /* whitespace or maqaf → word boundary */
+      if (cp === 0x20 || cp === 0x09 || cp === 0x0A || cp === 0x0D || cp === 0x05BE) {
+        closeWord(); continue;
+      }
+      /* combining mark → stack onto current cluster */
+      if (isMark(cp)) {
+        if (!cluster) { ensureWord(); cluster = { chars: '', teamCode: null }; }
+        cluster.chars += ch;
+        if (isTeam(cp) && cluster.teamCode == null) cluster.teamCode = cp;
+        continue;
+      }
+      /* sof passuq → its own cluster carrying the cadence */
+      if (cp === 0x05C3) {
+        closeCluster(); ensureWord();
+        cluster = { chars: ch, teamCode: 0x05C3 };
+        closeCluster();
+        continue;
+      }
+      /* base consonant / other punctuation (paseq ׀, etc.) → new cluster */
+      closeCluster(); ensureWord();
+      cluster = { chars: ch, teamCode: null };
+    }
+    closeWord();
+    return { words: words, clusters: clusters, events: events };
+  }
+
+  /* ── Render Hebrew as word spans of cluster spans (for highlight) ── */
+  function renderText(parsed) {
+    const el = document.getElementById('hebrew');
+    el.innerHTML = '';
+    parsed.words.forEach((w, wi) => {
+      const ws = document.createElement('span');
+      ws.className = 'word';
+      w.clusterIds.forEach(cid => {
+        const cs = document.createElement('span');
+        cs.className = 'cl';
+        cs.dataset.cid = cid;
+        cs.textContent = parsed.clusters[cid].chars;
+        ws.appendChild(cs);
+      });
+      el.appendChild(ws);
+      if (wi < parsed.words.length - 1) el.appendChild(document.createTextNode(' '));
+    });
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+   *  AUDIO — one clock, one context.
+   *
+   *  Tone's own context is THE context. smplr instruments are built on
+   *  Tone.getContext().rawContext, so every layer — synths, soundfonts,
+   *  the 808s, the loop deck — shares one clock, and everything is
+   *  scheduled against Tone.Transport in ticks: BPM changes bend the
+   *  whole session together with no restart.
+   *
+   *  ⚠ NEVER call Tone.setContext() here. Proven by headless test
+   *  (2026-07-14): after setContext, Tone.Part scheduling dies silently
+   *  in Tone 14.8 (Transport.schedule keeps working — the melody just
+   *  never fires). smplr runs fine on the default rawContext.
+   *
+   *  Chains:
+   *    melody:  synth → vibrato ┐
+   *             samples ────────┴→ melChan(vol/mute) → filter → delay → reverb → out
+   *    drums:   smplr drum machine → drumGain → drumFilter → drumChan → out
+   *    loop:    player → loopFilter → loopChan → out
+   *    rec:     master destination → Recorder (tap)
+   * ════════════════════════════════════════════════════════════════ */
+  async function initAudio() {
+    if (S.audioReady) return;
+
+    await Tone.start();                            // resume on the user gesture
+    S.audioCtx = Tone.getContext().rawContext;     // the ONE clock smplr shares
+
+    /* melody chain */
+    S.reverb  = new Tone.Reverb({ decay: 1.7, wet: S.verb / 100 }).toDestination();
+    S.delay   = new Tone.FeedbackDelay({ delayTime: '8n', feedback: 0.3, wet: S.dly / 100 }).connect(S.reverb);
+    S.flt     = new Tone.Filter({ type: 'lowpass', frequency: cutoffToFreq(S.filter), rolloff: -24 }).connect(S.delay);
+    S.melChan = new Tone.Channel({ volume: volToDb(S.mix.mel) }).connect(S.flt);
+    S.vibrato = new Tone.Vibrato({ frequency: 4.8, depth: 0.08 }).connect(S.melChan);
+
+    /* sampled instruments tap into the same melody channel (post-vibrato) */
+    S.sampleGain = S.audioCtx.createGain();
+    Tone.connect(S.sampleGain, S.melChan);
+
+    /* bass-follow voice rides the melody channel too */
+    S.bassSynth = new Tone.MonoSynth({
+      oscillator: { type: 'square' },
+      filter: { type: 'lowpass', Q: 1.2 },
+      envelope: { attack: 0.02, decay: 0.25, sustain: 0.75, release: 0.4 },
+      filterEnvelope: { attack: 0.01, decay: 0.2, sustain: 0.3, release: 0.3, baseFrequency: 90, octaves: 1.6 },
+    });
+    S.bassSynth.volume.value = -7;
+    S.bassSynth.connect(S.melChan);
+
+    /* drum chain */
+    S.drumChan = new Tone.Channel({ volume: volToDb(S.mix.drum) }).toDestination();
+    S.drumFlt  = new Tone.Filter({ type: 'lowpass', frequency: cutoffToFreq(S.drumFilter), rolloff: -24 }).connect(S.drumChan);
+    S.drumGain = S.audioCtx.createGain();
+    Tone.connect(S.drumGain, S.drumFlt);
+
+    /* loop deck chain */
+    S.loopChan = new Tone.Channel({ volume: volToDb(S.mix.loop) }).toDestination();
+    S.loopFlt  = new Tone.Filter({ type: 'lowpass', frequency: cutoffToFreq(S.loopFilter), rolloff: -24 }).connect(S.loopChan);
+
+    /* recorder taps the master out */
+    try {
+      S.recorder = new Tone.Recorder();
+      Tone.getDestination().connect(S.recorder);
+    } catch (_) { S.recorder = null; }
+
+    Tone.Transport.bpm.value = S.bpm;
+    Tone.Transport.swing = S.swing / 100 * 0.35;
+    Tone.Transport.swingSubdivision = '16n';
+
+    buildSynth(S.preset);
+    S.audioReady = true;
+  }
+
+  function buildSynth(preset) {
+    const p = PRESETS[preset] || PRESETS.lead;
+    if (S.synth) { try { S.synth.dispose(); } catch (_) {} }
+    S.synth = p.make();
+    S.synth.volume.value = p.trim;
+    S.synth.connect(S.vibrato);
+    if (S.vibrato) S.vibrato.depth.value = p.vib;
+  }
+
+  function volToDb(v) { return v === 0 ? -Infinity : (v / 100) * 30 - 30; }   // 80→-6dB, 100→0dB
+  function cutoffToFreq(v) { return 120 * Math.pow(14000 / 120, v / 100); }    // log sweep 120Hz–14kHz
+  function applyFilter()     { if (S.flt)     S.flt.frequency.rampTo(cutoffToFreq(S.filter), 0.05); }
+  function applyDrumFilter() { if (S.drumFlt) S.drumFlt.frequency.rampTo(cutoffToFreq(S.drumFilter), 0.05); }
+  function applyLoopFilter() { if (S.loopFlt) S.loopFlt.frequency.rampTo(cutoffToFreq(S.loopFilter), 0.05); }
+  function applySends() {
+    if (S.delay)  S.delay.wet.rampTo(S.dly / 100, 0.05);
+    if (S.reverb) S.reverb.wet.rampTo(S.verb / 100, 0.05);
+  }
+  function applyMixer() {
+    if (S.melChan)  S.melChan.volume.value  = S.mix.melMute  ? -Infinity : volToDb(S.mix.mel);
+    if (S.drumChan) S.drumChan.volume.value = S.mix.drumMute ? -Infinity : volToDb(S.mix.drum);
+    if (S.loopChan) S.loopChan.volume.value = S.mix.loopMute ? -Infinity : volToDb(S.mix.loop);
+  }
+
+  /* ── smplr — lazy, pinned, cached; falls back to synths if the CDN
+   *    is unreachable (the app never breaks offline) ── */
+  function ensureSmplr() {
+    if (S.smplr) return Promise.resolve(S.smplr);
+    if (!S.smplrP) {
+      S.smplrP = import(SMPLR_URL).then(m => { S.smplr = m; return m; })
+        .catch(err => { S.smplrP = null; throw err; });
+    }
+    return S.smplrP;
+  }
+
+  /* ── melody voice: synth bank or sampled bank ── */
+  function setSynthVoice(preset) {
+    S.voiceMode = 'synth';
+    S.preset = preset;
+    if (S.audioReady) buildSynth(preset);   // hot-swap, no restart
+  }
+
+  async function setSampleVoice(name) {
+    const status = document.getElementById('inst-status');
+    S.sampleName = name;
+    try {
+      await initAudio();
+      status.textContent = 'loading…'; status.className = '';
+      const smplr = await ensureSmplr();
+      let inst = samplerCache[name];
+      if (!inst) {
+        inst = smplr.Soundfont(S.audioCtx, {
+          instrument: name,
+          destination: S.sampleGain,
+          onLoadProgress: p => {
+            if (S.sampleName === name) status.textContent = 'loading ' + p.loaded + '/' + p.total;
+          },
+        });
+        await inst.load;
+        samplerCache[name] = inst;
+      }
+      if (S.sampleName !== name) return;   // user moved on mid-load
+      S.sampler = inst;
+      S.voiceMode = 'sample';
+      status.textContent = '● ' + prettyGM(name); status.className = 'ok';
+    } catch (err) {
+      status.textContent = 'load failed — synth bank still works'; status.className = 'err';
+      S.voiceMode = 'synth';
+    }
+  }
+
+  /* ── the one melody trigger — routes to whichever voice is live.
+   *    All durations are in BEATS; seconds are computed at fire time
+   *    from the live BPM, so tempo bends never desync anything. ── */
+  function beatSec() { return 60 / Tone.Transport.bpm.value; }
+
+  function triggerMelody(e, time) {
+    const durSec = e.durBeats * beatSec() * 0.92;
+    if (S.voiceMode === 'sample' && S.sampler) {
+      S.sampler.start({ note: e.midi, time: time, duration: durSec, velocity: 100 });
+    } else if (S.synth) {
+      S.synth.triggerAttackRelease(e.note, durSec, time);
+    }
+    if (S.midiEnabled && S.midiOut) {
+      try {
+        S.midiOut.send([0x90, e.midi, 100]);
+        const m = e.midi;
+        setTimeout(() => { if (S.midiOut) S.midiOut.send([0x80, m, 0]); }, durSec * 1000);
+      } catch (_) {}
+    }
+  }
+
+  function triggerBass(e, time) {
+    if (!S.bassOn || !S.bassSynth) return;
+    const durSec = e.durBeats * beatSec() * 0.9;
+    S.bassSynth.triggerAttackRelease(midiToTone(e.midi), durSec, time);
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+   *  MELODY SCHEDULING — tick-based, transport-anchored.
+   *
+   *  The verse becomes one Tone.Part of note events on a tick grid
+   *  (TPB ticks per motif beat, scaled by the rate switch). The part
+   *  is anchored at melodyStartTick; the transport-level loop (below)
+   *  cycles it. Rebuilding the part in place (new key/mode/verse/rate)
+   *  never stops the transport — the groove keeps rolling.
+   * ════════════════════════════════════════════════════════════════ */
+  function buildMelodyEvents() {
+    const intervals = MODES[S.mode].intervals;
+    const tonic = effTonic();
+    const tpb = TPB / S.rate;               // rate 2 → half the ticks per motif beat
+    const events = [], bassEvents = [];
+    let beat = 0;
+    for (const ev of S.parsed.events) {
+      let first = true;
+      const motifBeats = ev.motif.notes.reduce((a, n) => a + n[1], 0);
+      for (let ni = 0; ni < ev.motif.notes.length; ni++) {
+        const deg = ev.motif.notes[ni][0], dur = ev.motif.notes[ni][1];
+        const midi = degreeToMidi(deg, tonic, intervals);
+        events.push({
+          tick: Math.round(beat * tpb),
+          durBeats: dur / S.rate,
+          midi: midi, note: midiToTone(midi),
+          teamName: ev.motif.name, noteName: midiToName(midi),
+          deg: DEG_LABEL[((deg % 12) + 12) % 12],
+          clusterId: ev.clusterId,
+        });
+        /* bass follow: phrase anchors (disjunctives + the cadence) get a
+           sustained root an octave down, under the whole motif */
+        if (first && (ev.motif.type === 'D' || ev.motif.type === 'cadence')) {
+          bassEvents.push({
+            tick: Math.round(beat * tpb),
+            durBeats: motifBeats / S.rate,
+            midi: Math.max(0, midi - 12),
+          });
+        }
+        first = false;
+        beat += dur;
+      }
+    }
+    const rawTicks = Math.round(beat * tpb);
+    const padTicks = Math.max(Math.ceil(rawTicks / BAR) * BAR, BAR);
+    return { events: events, bassEvents: bassEvents, rawTicks: rawTicks, padTicks: padTicks };
+  }
+
+  function disposeMelodyParts() {
+    if (S.melodyPart) { try { S.melodyPart.dispose(); } catch (_) {} S.melodyPart = null; }
+    if (S.bassPart)   { try { S.bassPart.dispose();   } catch (_) {} S.bassPart = null; }
+  }
+
+  function buildMelodyPart(startTick) {
+    disposeMelodyParts();
+    const built = buildMelodyEvents();
+    if (built.events.length === 0) return false;
+    S.melodyStartTick = startTick;
+    S.melodyRawTicks  = built.rawTicks;
+    S.melodyPadTicks  = built.padTicks;
+
+    S.melodyPart = new Tone.Part((time, e) => {
+      triggerMelody(e, time);
+      Tone.Draw.schedule(() => {
+        highlightCluster(e.clusterId);
+        showReadout(e.teamName, e.noteName, e.deg);
+      }, time);
+    }, built.events.map(e => [e.tick + 'i', e]));
+    S.melodyPart.start(startTick + 'i');
+
+    S.bassPart = new Tone.Part((time, e) => {
+      triggerBass(e, time);
+    }, built.bassEvents.map(e => [e.tick + 'i', e]));
+    S.bassPart.start(startTick + 'i');
+    return true;
+  }
+
+  /* ── transport-level looping: ONE loop mechanism for every layer.
+   *    HOLD narrows it to the current bar; releasing restores. ── */
+  function applyLoopState() {
+    if (!S.audioReady) return;
+    if (S.hold) {
+      Tone.Transport.loopStart = S.holdStart + 'i';
+      Tone.Transport.loopEnd   = S.holdEnd + 'i';
+      Tone.Transport.loop = true;
+    } else if (S.loop && S.melodyPart) {
+      Tone.Transport.loopStart = S.melodyStartTick + 'i';
+      Tone.Transport.loopEnd   = (S.melodyStartTick + S.melodyPadTicks) + 'i';
+      Tone.Transport.loop = true;
+    } else {
+      Tone.Transport.loop = false;
+    }
+  }
+
+  function setHold(on) {
+    if (!S.audioReady || Tone.Transport.state !== 'started') { S.hold = false; return; }
+    if (on) {
+      const bar = Math.floor(Tone.Transport.ticks / BAR);
+      S.holdStart = bar * BAR;
+      S.holdEnd   = (bar + 1) * BAR;
+      S.hold = true;
+    } else {
+      S.hold = false;
+    }
+    applyLoopState();
+    document.getElementById('btn-hold').classList.toggle('hold-on', S.hold);
+  }
+
+  /* ── running metronome dots (visual only — no count-in, ever) ── */
+  function ensureMetro() {
+    if (S.metroId != null) return;
+    S.metroId = Tone.Transport.scheduleRepeat((time) => {
+      const idx = Math.floor(Tone.Transport.getTicksAtTime(time) / TPB) % 4;
+      Tone.Draw.schedule(() => lightBeat(idx), time);
+    }, '4n');
+  }
+
+  /* ── auto-stop only when nothing else is running (solo verse mode);
+   *    the callback re-checks live so a layer added later cancels it ── */
+  function scheduleAutoStop() {
+    if (!S.audioReady) return;
+    if (S.autoStopId != null) { Tone.Transport.clear(S.autoStopId); S.autoStopId = null; }
+    if (S.loop || S.drumOn || S.loopPlayer) return;
+    const endTick = S.melodyStartTick + S.melodyRawTicks + TPB;
+    S.autoStopId = Tone.Transport.scheduleOnce((time) => {
+      S.autoStopId = null;
+      if (!S.loop && !S.hold && !S.drumOn && !S.loopPlayer) {
+        Tone.Draw.schedule(() => stopAll(), time);
+      }
+    }, endTick + 'i');
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+   *  MASTER TRANSPORT — play/stop, live relaunch, live rebuild.
+   * ════════════════════════════════════════════════════════════════ */
+  function setPlayingUI(on) {
+    S.playing = on;
+    const pb = document.getElementById('btn-play');
+    pb.classList.toggle('playing', on);
+    pb.innerHTML = on ? '&#x23F8;' : '&#x25B6;';
+  }
+
+  async function startAll() {
+    if (S.parsed.events.length === 0 && !S.drumOn) return;
+    await initAudio();
+    Tone.Transport.bpm.value = S.bpm;          // verse + beat share this number
+    if (S.parsed.events.length) buildMelodyPart(0);
+    ensureMetro();
+    if (S.drumOn) { await ensureDrums(); scheduleDrums(true); }
+    if (S.loopPlayer) { try { S.loopPlayer.sync().start(0); } catch (_) {} }
+    applyLoopState();
+    scheduleAutoStop();
+    Tone.Transport.start('+0.05');
+    setPlayingUI(true);
+    paintDrumBtn();
+  }
+
+  function stopAll() {
+    if (!S.audioReady) return;
+    Tone.Transport.stop();
+    Tone.Transport.cancel(0);
+    S.metroId = null; S.drumRepeatId = null; S.autoStopId = null;
+    disposeMelodyParts();
+    if (S.loopPlayer) { try { S.loopPlayer.unsync(); S.loopPlayer.stop(); } catch (_) {} }
+    if (S.hold) { S.hold = false; document.getElementById('btn-hold').classList.remove('hold-on'); }
+    Tone.Transport.loop = false;
+    setPlayingUI(false);
+    paintDrumBtn();                             // keep armed state visible when SYNC
+    clearHighlights(); clearBeats(); clearStepLight();
+    showReadout('—', '—', '');
+  }
+
+  /* bring the verse in (or back in) on the next bar, groove intact */
+  function relaunchMelody() {
+    if (!S.audioReady || Tone.Transport.state !== 'started') return;
+    if (S.parsed.events.length === 0) { disposeMelodyParts(); applyLoopState(); return; }
+    const next = Math.ceil((Tone.Transport.ticks + 1) / BAR) * BAR;
+    buildMelodyPart(next);
+    applyLoopState();
+    scheduleAutoStop();
+  }
+
+  /* rebuild the part in place (new key/mode/octave/rate) — no stop */
+  function rebuildMelodyInPlace() {
+    if (!S.audioReady || Tone.Transport.state !== 'started' || !S.melodyPart) return;
+    buildMelodyPart(S.melodyStartTick);
+    applyLoopState();
+  }
+
+  function togglePlay() {
+    const rolling = S.audioReady && Tone.Transport.state === 'started';
+    if (!rolling) { startAll(); return; }
+
+    /* SYNC on + beat rolling without the verse → restart both from the top */
+    if (S.syncStart && !S.melodyPart && S.parsed.events.length > 0) {
+      const drumsWanted = S.drumOn;
+      stopAll();
+      S.drumOn = drumsWanted;
+      paintDrumBtn();
+      startAll();
+      return;
+    }
+
+    if (S.melodyPart) { stopAll(); }
+    else { relaunchMelody(); }               // sync off: beat rolling — drop the verse in
+  }
+
+  function setBpm(bpm) {
+    S.bpm = Math.max(60, Math.min(160, bpm | 0));
+    document.getElementById('bpm-slider').value = S.bpm;
+    document.getElementById('bpm-val').textContent = S.bpm;
+    if (!S.audioReady) return;
+    /* One tempo for verse + 808. Re-apply and refresh the drum grid so a
+       mid-session BPM change can never leave the beat on a stale clock. */
+    Tone.Transport.bpm.value = S.bpm;
+    if (S.drumOn) scheduleDrums(true);
+  }
+
+  function paintDrumBtn() {
+    const btn = document.getElementById('btn-drums');
+    btn.classList.toggle('playing', S.drumOn);
+    btn.innerHTML = S.drumOn ? '&#x25A0;' : '&#x25B6;';
+    if (S.drumOn && S.syncStart && !(S.audioReady && Tone.Transport.state === 'started')) {
+      btn.title = 'Drums armed — hit Play to start beat + verse together (B)';
+    } else {
+      btn.title = 'Drums on/off (B)';
+    }
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+   *  BEAT LAYER — smplr drum machines on the same transport clock.
+   *  16 steps, 4 lanes, patterns editable live (click cells).
+   *
+   *  Tempo lock: drums ride Tone.Transport.bpm (= S.bpm) AND scale their
+   *  step grid with the melody Rate switch, so half-time / double-time
+   *  verse keeps the 808 locked to the same pulse (the bug where the
+   *  beat felt "super slow" against the cantillation line).
+   * ════════════════════════════════════════════════════════════════ */
+  function buildLaneMap(dm) {
+    const groups = dm.getGroupNames ? dm.getGroupNames() : [];
+    const pick = (res, fallback) => groups.find(g => res.test(g)) || fallback;
+    return {
+      kick:  pick(/kick|bd|bass/i,  groups[0]),
+      snare: pick(/snare|sd/i,      groups[1] || groups[0]),
+      hat:   pick(/hihat-?cl|closed|^hat|hihat/i, groups[2] || groups[0]),
+      clap:  pick(/clap/i, pick(/cowbell|rim|perc/i, groups[groups.length - 1])),
+    };
+  }
+
+  async function ensureDrums() {
+    await initAudio();
+    if (S.dm && S.dm._machine === S.machine) return;
+    const smplr = await ensureSmplr();
+    const status = document.getElementById('btn-drums');
+    status.style.opacity = 0.5;
+    if (S.dm) { try { S.dm.dispose(); } catch (_) {} S.dm = null; }
+    const dm = smplr.DrumMachine(S.audioCtx, { instrument: S.machine, destination: S.drumGain });
+    await dm.load;
+    dm._machine = S.machine;
+    S.dm = dm;
+    S.laneMap = buildLaneMap(dm);
+    status.style.opacity = 1;
+  }
+
+  /* Motif-beat grid ↔ drum step: rate 1 → 16th notes, rate 2 → 32nds,
+     rate ½ → 8ths. Same Transport BPM either way. */
+  function drumStepTicks() { return (TPB / 4) / S.rate; }
+  function drumRepeatSubdiv() {
+    if (S.rate >= 2) return '32n';
+    if (S.rate <= 0.5) return '8n';
+    return '16n';
+  }
+
+  function scheduleDrums(force) {
+    if (S.drumRepeatId != null) {
+      if (!force) return;
+      Tone.Transport.clear(S.drumRepeatId);
+      S.drumRepeatId = null;
+    }
+    Tone.Transport.bpm.value = S.bpm;          // never schedule against a stale tempo
+    const stepTicks = drumStepTicks();
+    S.drumRepeatId = Tone.Transport.scheduleRepeat((time) => {
+      /* derive the step from the transport position AT the scheduled time —
+         survives lookahead skew and transport-loop jumps */
+      const step = Math.floor(Tone.Transport.getTicksAtTime(time) / stepTicks) % 16;
+      if (S.dm && S.laneMap) {
+        for (const lane of DRUM_LANES) {
+          const v = S.pattern[lane][step];
+          if (!v) continue;
+          const vel = v === 2 ? 127 : (step % 4 === 0 ? 108 : 88);
+          try { S.dm.start({ note: S.laneMap[lane], time: time, velocity: vel }); } catch (_) {}
+        }
+      }
+      Tone.Draw.schedule(() => uiStepLight(step), time);
+    }, drumRepeatSubdiv());
+  }
+
+  function unscheduleDrums() {
+    if (S.drumRepeatId != null) { Tone.Transport.clear(S.drumRepeatId); S.drumRepeatId = null; }
+    clearStepLight();
+  }
+
+  async function toggleDrums() {
+    if (!S.drumOn) {
+      S.drumOn = true;
+      paintDrumBtn();
+      try {
+        await ensureDrums();
+        if (!S.drumOn) return;                       // toggled off mid-load
+        if (Tone.Transport.state !== 'started') {
+          if (S.syncStart) {
+            /* armed only — wait for Play so beat + verse lock from bar 1 */
+            paintDrumBtn();
+            return;
+          }
+          /* SYNC off: beat-first start — no count-in */
+          Tone.Transport.bpm.value = S.bpm;
+          ensureMetro();
+          if (S.loopPlayer) { try { S.loopPlayer.sync().start(0); } catch (_) {} }
+          applyLoopState();
+          scheduleDrums(true);
+          Tone.Transport.start('+0.05');
+          setPlayingUI(true);
+          paintDrumBtn();
+        } else {
+          scheduleDrums(true);
+          if (S.autoStopId != null) { Tone.Transport.clear(S.autoStopId); S.autoStopId = null; }
+          paintDrumBtn();
+        }
+      } catch (err) {
+        S.drumOn = false;
+        paintDrumBtn();
+        document.getElementById('btn-drums').title = 'Drum samples failed to load — check the connection';
+      }
+    } else {
+      S.drumOn = false;
+      unscheduleDrums();
+      paintDrumBtn();
+    }
+  }
+
+  /* ── step grid UI ── */
+  function buildSeqGrid() {
+    const grid = document.getElementById('seq-grid');
+    grid.innerHTML = '';
+    DRUM_LANES.forEach(lane => {
+      const row = document.createElement('div');
+      row.className = 'seq-lane';
+      const lbl = document.createElement('span');
+      lbl.className = 'seq-lbl';
+      lbl.textContent = lane.toUpperCase();
+      row.appendChild(lbl);
+      for (let i = 0; i < 16; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'seq-cell';
+        cell.dataset.lane = lane; cell.dataset.step = i;
+        paintCell(cell, S.pattern[lane][i]);
+        cell.addEventListener('click', () => {
+          S.pattern[lane][i] = (S.pattern[lane][i] + 1) % 3;   // off → hit → accent
+          paintCell(cell, S.pattern[lane][i]);
+          setPatChipActive(null);                               // custom now
+        });
+        row.appendChild(cell);
+      }
+      grid.appendChild(row);
+    });
+  }
+  function paintCell(cell, v) {
+    cell.classList.toggle('on',  v === 1);
+    cell.classList.toggle('acc', v === 2);
+  }
+  function refreshGrid() {
+    document.querySelectorAll('.seq-cell').forEach(c => {
+      paintCell(c, S.pattern[c.dataset.lane][+c.dataset.step]);
+    });
+  }
+  function uiStepLight(step) {
+    document.querySelectorAll('.seq-cell.now').forEach(c => c.classList.remove('now'));
+    if (S.drumOn) document.querySelectorAll('.seq-cell[data-step="' + step + '"]').forEach(c => c.classList.add('now'));
+  }
+  function clearStepLight() {
+    document.querySelectorAll('.seq-cell.now').forEach(c => c.classList.remove('now'));
+  }
+  function setPattern(name) {
+    S.pattern = copyPattern(PATTERNS[name]);
+    S.patName = name;
+    refreshGrid();
+    setPatChipActive(name);
+  }
+  function setPatChipActive(name) {
+    document.querySelectorAll('#pat-chips .chip').forEach(c =>
+      c.classList.toggle('active', c.textContent === name));
+  }
+
+  /* ── UI helpers ── */
+  function highlightCluster(cid) {
+    const el = document.getElementById('hebrew');
+    el.querySelectorAll('.cl.active').forEach(c => c.classList.remove('active'));
+    el.querySelectorAll('.word.lit').forEach(w => w.classList.remove('lit'));
+    const cell = el.querySelector('.cl[data-cid="' + cid + '"]');
+    if (cell) { cell.classList.add('active'); if (cell.parentElement) cell.parentElement.classList.add('lit'); }
+  }
+  function clearHighlights() {
+    const el = document.getElementById('hebrew');
+    el.querySelectorAll('.cl.active').forEach(c => c.classList.remove('active'));
+    el.querySelectorAll('.word.lit').forEach(w => w.classList.remove('lit'));
+  }
+  function showReadout(team, note, deg) {
+    document.getElementById('team-name').textContent = team;
+    document.getElementById('note-name').textContent = note;
+    document.getElementById('deg-name').textContent = deg ? '· deg ' + deg : '';
+  }
+  function lightBeat(idx) {
+    document.querySelectorAll('.dot').forEach((d, i) => {
+      d.classList.remove('lit', 'down');
+      if (i === idx) d.classList.add(idx === 0 ? 'down' : 'lit');
+    });
+  }
+  function clearBeats() { document.querySelectorAll('.dot').forEach(d => d.classList.remove('lit', 'down')); }
+
+  /* ── REC — capture the master output to a file ── */
+  async function toggleRec() {
+    const btn = document.getElementById('btn-rec');
+    await initAudio();
+    if (!S.recorder) { btn.title = 'Recording not supported in this browser'; return; }
+    if (!S.recOn) {
+      S.recorder.start();
+      S.recOn = true;
+      btn.classList.add('rec-on');
+    } else {
+      const blob = await S.recorder.stop();
+      S.recOn = false;
+      btn.classList.remove('rec-on');
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const stamp = new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-');
+      a.href = url; a.download = 'selah-jam-' + stamp + '.webm';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+   *  LOOP DECK — pull a loop from Freesound (primary) or drop a file.
+   *  The loop rides the same transport: synced, bar-aligned, with a
+   *  pitch fader (playback rate) and a FIT button that stretches it
+   *  to the nearest whole-bar length at the current BPM.
+   * ════════════════════════════════════════════════════════════════ */
+  async function loadLoopBuffer(audioBuf, name) {
+    await initAudio();
+    clearLoop(false);
+    S.loopBuffer = audioBuf;
+    S.loopName = name;
+    S.loopPlayer = new Tone.Player(audioBuf);
+    S.loopPlayer.loop = true;
+    S.loopPlayer.playbackRate = S.loopRate;
+    S.loopPlayer.connect(S.loopFlt);
+    if (Tone.Transport.state === 'started') {
+      try { S.loopPlayer.sync().start(0); } catch (_) {}
+      if (S.autoStopId != null) { Tone.Transport.clear(S.autoStopId); S.autoStopId = null; }
+    }
+    document.getElementById('drop-zone').style.display = 'none';
+    document.getElementById('loop-loaded').style.display = 'flex';
+    document.getElementById('loop-name').textContent = name;
+  }
+
+  async function loadLoopFromArrayBuffer(arr, name) {
+    const buf = await S.audioCtx.decodeAudioData(arr);
+    await loadLoopBuffer(buf, name);
+  }
+
+  function clearLoop(updateUi) {
+    if (S.loopPlayer) {
+      try { S.loopPlayer.unsync(); S.loopPlayer.stop(); S.loopPlayer.dispose(); } catch (_) {}
+      S.loopPlayer = null; S.loopBuffer = null; S.loopName = '';
+    }
+    if (updateUi !== false) {
+      document.getElementById('drop-zone').style.display = '';
+      document.getElementById('loop-loaded').style.display = 'none';
+    }
+  }
+
+  function setLoopRate(r) {
+    S.loopRate = r;
+    if (S.loopPlayer) S.loopPlayer.playbackRate = r;
+    document.getElementById('loop-rate').value = Math.round(r * 100);
+    document.getElementById('loop-rate-val').textContent = r.toFixed(2);
+  }
+
+  function fitLoopToBars() {
+    if (!S.loopBuffer) return;
+    const barSec = 4 * 60 / S.bpm;
+    const dur = S.loopBuffer.duration;
+    const bars = Math.max(1, Math.round(dur / barSec));
+    setLoopRate(Math.min(2, Math.max(0.5, dur / (bars * barSec))));
+  }
+
+  function wireLoopDeck() {
+    const zone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('loop-file');
+    zone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', async function () {
+      if (this.files && this.files[0]) {
+        const f = this.files[0];
+        await initAudio();
+        await loadLoopFromArrayBuffer(await f.arrayBuffer(), f.name);
+      }
+      this.value = '';
+    });
+    ['dragover', 'dragenter'].forEach(evt => document.body.addEventListener(evt, e => {
+      e.preventDefault(); zone.classList.add('over');
+    }));
+    ['dragleave', 'drop'].forEach(evt => document.body.addEventListener(evt, e => {
+      e.preventDefault(); zone.classList.remove('over');
+    }));
+    document.body.addEventListener('drop', async e => {
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f && /^audio\//.test(f.type)) {
+        await initAudio();
+        await loadLoopFromArrayBuffer(await f.arrayBuffer(), f.name);
+      }
+    });
+    document.getElementById('loop-clear').addEventListener('click', () => clearLoop(true));
+    document.getElementById('loop-fit').addEventListener('click', fitLoopToBars);
+    document.getElementById('loop-rate').addEventListener('input', function () {
+      setLoopRate(parseInt(this.value) / 100);
+    });
+    document.getElementById('loop-filter').addEventListener('input', function () {
+      S.loopFilter = parseInt(this.value); applyLoopFilter();
+    });
+  }
+
+  /* ── Freesound — search CC-licensed loops and stream them straight
+   *    in. Needs your own free API key (stored locally, never in
+   *    source). https://freesound.org/apiv2/apply ── */
+  function fsKey() { try { return localStorage.getItem('selah.fs.key') || ''; } catch (_) { return ''; } }
+  function fsSetKey(k) { try { localStorage.setItem('selah.fs.key', k); } catch (_) {} }
+
+  function fsUpdateUi() {
+    const has = !!fsKey();
+    document.getElementById('fs-key').style.display = 'none';
+    document.getElementById('fs-q').style.display = has ? '' : 'none';
+    document.getElementById('fs-go').style.display = has ? '' : 'none';
+    document.getElementById('fs-key-btn').textContent = has ? 'FREESOUND ✓' : 'FREESOUND';
+  }
+
+  async function fsSearch(q) {
+    const out = document.getElementById('fs-results');
+    out.innerHTML = '<div class="fs-item">searching…</div>';
+    try {
+      const url = 'https://freesound.org/apiv2/search/text/?query=' + encodeURIComponent(q) +
+        '&filter=' + encodeURIComponent('duration:[1 TO 16]') +
+        '&fields=id,name,duration,previews&page_size=8&token=' + encodeURIComponent(fsKey());
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      out.innerHTML = '';
+      if (!data.results || !data.results.length) {
+        out.innerHTML = '<div class="fs-item">nothing found — try another search</div>';
+        return;
+      }
+      data.results.forEach(r => {
+        const item = document.createElement('div');
+        item.className = 'fs-item';
+        item.innerHTML = '<span></span><span class="dur"></span>';
+        item.firstChild.textContent = r.name;
+        item.lastChild.textContent = r.duration.toFixed(1) + 's';
+        item.addEventListener('click', async () => {
+          item.lastChild.textContent = 'loading…';
+          try {
+            await initAudio();
+            const prev = r.previews && (r.previews['preview-hq-mp3'] || r.previews['preview-lq-mp3']);
+            const arr = await (await fetch(prev)).arrayBuffer();
+            await loadLoopFromArrayBuffer(arr, r.name);
+            item.lastChild.textContent = '●';
+          } catch (err) {
+            item.lastChild.textContent = 'failed';
+          }
+        });
+        out.appendChild(item);
+      });
+    } catch (err) {
+      out.innerHTML = '<div class="fs-item">search failed — check the key or connection</div>';
+    }
+  }
+
+  function wireFreesound() {
+    const keyBtn = document.getElementById('fs-key-btn');
+    const keyInput = document.getElementById('fs-key');
+    keyBtn.addEventListener('click', () => {
+      keyInput.style.display = keyInput.style.display === 'none' ? '' : 'none';
+      keyInput.value = fsKey();
+      keyInput.focus();
+    });
+    keyInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { fsSetKey(keyInput.value.trim()); fsUpdateUi(); }
+    });
+    keyInput.addEventListener('blur', () => { fsSetKey(keyInput.value.trim()); fsUpdateUi(); });
+    const go = () => { const q = document.getElementById('fs-q').value.trim(); if (q) fsSearch(q); };
+    document.getElementById('fs-go').addEventListener('click', go);
+    document.getElementById('fs-q').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    fsUpdateUi();
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+   *  SETLIST — stack as many passages as you want.
+   *  FETCH/LOAD replace; ADD appends. Sefaria ranges/chapters (e.g.
+   *  Genesis 1:1-5, Psalms 150) land as one entry with every verse.
+   * ════════════════════════════════════════════════════════════════ */
+  function joinSetlistText() {
+    return S.setlist.map(e => e.text.trim()).filter(Boolean).join(' ');
+  }
+  function joinSetlistName() {
+    if (!S.setlist.length) return 'Empty';
+    if (S.setlist.length === 1) return S.setlist[0].name;
+    return S.setlist.length + ' passages';
+  }
+  function renderSetlistUi() {
+    const wrap = document.getElementById('setlist');
+    const box = document.getElementById('setlist-chips');
+    box.innerHTML = '';
+    if (!S.setlist.length) { wrap.classList.remove('visible'); return; }
+    wrap.classList.add('visible');
+    S.setlist.forEach(entry => {
+      const chip = document.createElement('span');
+      chip.className = 'set-chip';
+      const label = document.createElement('span');
+      label.textContent = entry.name;
+      const x = document.createElement('button');
+      x.type = 'button'; x.textContent = '×'; x.title = 'Remove';
+      x.addEventListener('click', () => setlistRemove(entry.id));
+      chip.appendChild(label); chip.appendChild(x);
+      box.appendChild(chip);
+    });
+  }
+  function applySetlist() {
+    const text = joinSetlistText();
+    document.getElementById('text-input').value = text;
+    const rolling = S.audioReady && Tone.Transport.state === 'started';
+    S.parsed = parseText(text);
+    S.verseName = joinSetlistName();
+    renderText(S.parsed);
+    renderSetlistUi();
+    document.getElementById('empty-msg').style.display = S.parsed.events.length ? 'none' : 'block';
+    showReadout('—', '—', '');
+    if (rolling) relaunchMelody();
+  }
+  function setlistReplace(name, text) {
+    S.setlist = [{ id: ++S._setlistId, name: name || 'Custom', text: text || '' }];
+    applySetlist();
+  }
+  function setlistAdd(name, text) {
+    if (!(text || '').trim()) return;
+    S.setlist.push({ id: ++S._setlistId, name: name || 'Custom', text: text });
+    applySetlist();
+  }
+  function setlistRemove(id) {
+    S.setlist = S.setlist.filter(e => e.id !== id);
+    applySetlist();
+  }
+  function setlistClear() {
+    S.setlist = [];
+    applySetlist();
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+   *  BROWSER — the bundled Tanach. 23,206 verses, all 39 files, offline.
+   *
+   *  Text: "Miqra according to the Masorah" (MAM), CC BY-SA, via Sefaria,
+   *  from Hebrew Wikisource. Attribution required; the text stays CC BY-SA
+   *  and is never re-licensed. The software is MIT-licensed; the text is not ours — the
+   *  licence travels inside every file in tanach/ so it can't get separated.
+   *
+   *  This exists because typing "Genesis 1:1-5" is a developer interface.
+   *  Every synth people actually use gives you a browser in the top bar,
+   *  and it works with the wifi off. The Sefaria fetch below stays as a
+   *  fallback for anything not bundled — it is no longer the front door.
+   * ════════════════════════════════════════════════════════════════ */
+  const BR = { index: null, cache: new Map(), book: null };
+
+  /**
+   * Psalms, Proverbs and Job (the Sifrei Emet) use the poetic te'amim — a different system from
+   * the rest of the Tanach. The honest fact, and it is a better one than "unsupported": the sung
+   * tradition for these three was **lost**. The Jewish Encyclopedia puts the last traces in the
+   * fourteenth century. Reconstructions exist (Haïk-Vantoura and others) and they disagree.
+   *
+   * So nobody is checking our Psalms against a living tradition, because there isn't one. What we
+   * must not do is let a listener think there is. Play it, label it a best guess, say why.
+   */
+  function showPoeticWarning(book) {
+    const el = document.getElementById('poetic-warn');
+    if (!el) return;
+    el.innerHTML = '<b>' + book + ' is a best guess.</b> Psalms, Proverbs and Job use a different '
+      + 'set of te\'amim from the rest of the Tanach — and unlike the other 21 books, <b>the way '
+      + 'they were sung has been lost</b>. The last traces of it are from about the fourteenth '
+      + 'century, and the scholarly reconstructions since then disagree with each other. Selah '
+      + 'plays these marks with its own reading. It is honest music, but it is not a tradition '
+      + 'anyone can check it against — treat it as ours, not theirs.';
+    el.style.display = 'block';
+  }
+  function hidePoeticWarning() {
+    const el = document.getElementById('poetic-warn');
+    if (el) el.style.display = 'none';
+  }
+
+  function brStatus(msg, isErr) {
+    const el = document.getElementById('br-status');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.classList.toggle('err', !!isErr);
+  }
+
+  async function brLoadIndex() {
+    // The offline build (bin/build-offline.js) inlines the whole Tanach into one
+    // file and sets these globals. Prefer them: a downloaded copy is opened over
+    // file://, where browsers block fetch() outright, so the served path below
+    // would leave a user with an empty browser.
+    if (window.SELAH_TANACH_INDEX) {
+      BR.index = window.SELAH_TANACH_INDEX;
+      if (window.SELAH_TANACH_BOOKS) {
+        Object.keys(window.SELAH_TANACH_BOOKS).forEach(k => BR.cache.set(k, window.SELAH_TANACH_BOOKS[k]));
+      }
+      brRenderBooks();
+      return;
+    }
+    try {
+      const res = await fetch('tanach/index.json');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      BR.index = await res.json();
+    } catch (e) {
+      // No bundle (e.g. someone opened index.html on its own). Say so plainly
+      // and leave the Sefaria row working rather than pretending to be broken.
+      const sel = document.getElementById('br-book');
+      if (sel) { sel.innerHTML = '<option value="">unavailable</option>'; sel.disabled = true; }
+      brStatus('bundle not found — use fetch below', true);
+      return;
+    }
+    brRenderBooks();
+  }
+
+  /** Fill the book select from BR.index, grouped Torah / Prophets / Writings. */
+  function brRenderBooks() {
+    const sel = document.getElementById('br-book');
+    sel.innerHTML = '<option value="">Pick a book&hellip;</option>';
+    for (const section of ['Torah', 'Prophets', 'Writings']) {
+      const group = document.createElement('optgroup');
+      group.label = section;
+      BR.index.books.filter(b => b.section === section).forEach(b => {
+        const o = document.createElement('option');
+        o.value = b.file;
+        o.textContent = b.book + '  ·  ' + b.he;
+        group.appendChild(o);
+      });
+      sel.appendChild(group);
+    }
+    sel.disabled = false;
+    brStatus(BR.index.books.length + ' books · offline');
+  }
+
+  async function brGetBook(file) {
+    if (BR.cache.has(file)) return BR.cache.get(file);
+    brStatus('loading…');
+    const res = await fetch('tanach/' + file);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    BR.cache.set(file, data);
+    return data;
+  }
+
+  function brFillChapters() {
+    const chapSel = document.getElementById('br-chap');
+    const verseSel = document.getElementById('br-verse');
+    chapSel.innerHTML = '';
+    BR.book.chapters.forEach((_, i) => {
+      const o = document.createElement('option');
+      o.value = String(i);
+      o.textContent = 'Ch ' + (i + 1);
+      chapSel.appendChild(o);
+    });
+    chapSel.disabled = false;
+    verseSel.disabled = false;
+    brFillVerses();
+  }
+
+  function brFillVerses() {
+    const ci = Number(document.getElementById('br-chap').value) || 0;
+    const verseSel = document.getElementById('br-verse');
+    const verses = BR.book.chapters[ci] || [];
+    verseSel.innerHTML = '<option value="all">Whole chapter</option>';
+    verses.forEach((_, i) => {
+      const o = document.createElement('option');
+      o.value = String(i);
+      o.textContent = 'v' + (i + 1);
+      verseSel.appendChild(o);
+    });
+    document.getElementById('br-play').disabled = false;
+    document.getElementById('br-add').disabled = false;
+
+    // Psalms, Proverbs and Job use the POETIC te'amim system — same marks, different
+    // grammar and different melodies. Our motif table is the prose one, so these three
+    // would not fail, they would play a plausible WRONG tune and say nothing. Say it
+    // instead. Getting poetry right is scholarship, and guessing at it in code would be
+    // exactly the kind of confident-and-wrong this studio is supposed to refuse.
+    if (BR.book.system === 'poetic') {
+      brStatus(BR.book.book + ' · ' + BR.book.chapters.length + ' ch · '
+        + verses.length + ' vv · best guess');
+      showPoeticWarning(BR.book.book);
+    } else {
+      brStatus(BR.book.book + ' · ' + BR.book.chapters.length + ' ch · ' + verses.length + ' vv');
+      hidePoeticWarning();
+    }
+  }
+
+  /** What the browser hands to the setlist: {name, text}. */
+  function brSelection() {
+    if (!BR.book) return null;
+    const ci = Number(document.getElementById('br-chap').value) || 0;
+    const vRaw = document.getElementById('br-verse').value;
+    const verses = BR.book.chapters[ci] || [];
+    if (vRaw === 'all') {
+      return { name: BR.book.book + ' ' + (ci + 1), text: verses.join(' ') };
+    }
+    const vi = Number(vRaw) || 0;
+    return { name: BR.book.book + ' ' + (ci + 1) + ':' + (vi + 1), text: verses[vi] || '' };
+  }
+
+  function initBrowser() {
+    const bookSel = document.getElementById('br-book');
+    if (!bookSel) return;
+
+    bookSel.addEventListener('change', async () => {
+      const file = bookSel.value;
+      const chapSel = document.getElementById('br-chap');
+      if (!file) {
+        BR.book = null;
+        chapSel.innerHTML = ''; chapSel.disabled = true;
+        document.getElementById('br-verse').innerHTML = '';
+        document.getElementById('br-verse').disabled = true;
+        document.getElementById('br-play').disabled = true;
+        document.getElementById('br-add').disabled = true;
+        return;
+      }
+      try {
+        BR.book = await brGetBook(file);
+        brFillChapters();
+      } catch (e) {
+        brStatus('could not load that book', true);
+      }
+    });
+
+    document.getElementById('br-chap').addEventListener('change', brFillVerses);
+    document.getElementById('br-play').addEventListener('click', () => {
+      const s = brSelection();
+      if (s && s.text) setlistReplace(s.name, s.text);
+    });
+    document.getElementById('br-add').addEventListener('click', () => {
+      const s = brSelection();
+      if (s && s.text) setlistAdd(s.name, s.text);
+    });
+
+    brLoadIndex();
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+   *  SEFARIA — fetch any verse of the Hebrew Bible, with cantillation.
+   *  v3 texts API; the "Tanach with Ta'amei Hamikra" version is the
+   *  one that carries the te'amim (no marks = no melody). Ranged and
+   *  chapter refs come back as nested arrays — deep-flatten, strip
+   *  markup, join. Setlist replace/add hot-swaps into a running groove.
+   * ════════════════════════════════════════════════════════════════ */
+  const SEFARIA_VERSION = "Tanach with Ta'amei Hamikra";
+
+  async function fetchRef(ref, opts) {
+    const append = !!(opts && opts.append);
+    const status = document.getElementById('sef-status');
+    status.textContent = 'fetching…'; status.className = '';
+    try {
+      const url = 'https://www.sefaria.org/api/v3/texts/' + encodeURIComponent(ref.trim()) +
+        '?version=' + encodeURIComponent('hebrew|' + SEFARIA_VERSION);
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      const flat = [];
+      (function walk(x) {
+        if (x == null) return;
+        if (Array.isArray(x)) { x.forEach(walk); return; }
+        flat.push(String(x));
+      })(data.versions && data.versions[0] && data.versions[0].text);
+      let heb = flat.join(' ')
+        .replace(/<[^>]*>/g, '')
+        .replace(/&nbsp;|&thinsp;/g, ' ')
+        .replace(/&amp;/g, '&')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!heb) throw new Error('empty text');
+      const name = data.ref || ref;
+      if (append) setlistAdd(name, heb);
+      else setlistReplace(name, heb);
+      if (S.parsed.events.length === 0) {
+        status.textContent = 'loaded, but no cantillation in this text'; status.className = 'err';
+      } else {
+        const n = S.setlist.length;
+        status.textContent = '✓ ' + name + ' — ' + S.parsed.events.length + ' marks'
+          + (n > 1 ? ' · setlist ' + n : '');
+        status.className = 'ok';
+      }
+    } catch (err) {
+      status.textContent = 'not found — try "Genesis 1:1-5" or "Psalms 150"';
+      status.className = 'err';
+    }
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+   *  MIDI FILE WRITER — Standard MIDI File, Format 0, single track.
+   *  Hand-built (no library) so export has zero dependencies. The .mid
+   *  is the load-bearing feature: it's what you drop into a DAW.
+   *  (Reads the motif table directly — independent of the transport.)
+   * ════════════════════════════════════════════════════════════════ */
+  const TPQ = 480;                                  // ticks per quarter note
+
+  function vlq(v) {                                  // variable-length quantity
+    if (v < 0) v = 0;
+    const out = [v & 0x7F];
+    v >>>= 7;
+    while (v > 0) { out.push((v & 0x7F) | 0x80); v >>>= 7; }
+    return out.reverse();
+  }
+
+  function generateMidiFile() {
+    const intervals = MODES[S.mode].intervals, tonic = effTonic();
+    const track = [];
+
+    /* tempo meta */
+    const uspqn = Math.round(60000000 / S.bpm);
+    track.push.apply(track, vlq(0));
+    track.push(0xFF, 0x51, 0x03, (uspqn >>> 16) & 0xFF, (uspqn >>> 8) & 0xFF, uspqn & 0xFF);
+
+    /* track name */
+    const name = 'Selah — ' + S.verseName;
+    const nameBytes = unescape(encodeURIComponent(name));   // UTF-8 bytes
+    track.push.apply(track, vlq(0));
+    track.push(0xFF, 0x03);
+    track.push.apply(track, vlq(nameBytes.length));         // meta length is a VLQ
+    for (let c = 0; c < nameBytes.length; c++) track.push(nameBytes.charCodeAt(c) & 0xFF);
+
+    /* notes — sequential, each held for its duration (legato mono line) */
+    for (const ev of S.parsed.events) {
+      for (const [deg, dur] of ev.motif.notes) {
+        const midi = degreeToMidi(deg, tonic, intervals);
+        const ticks = Math.max(1, Math.round(dur * TPQ));
+        track.push.apply(track, vlq(0));     track.push(0x90, midi, 100);  // note on
+        track.push.apply(track, vlq(ticks)); track.push(0x80, midi, 0);    // note off
+      }
+    }
+
+    /* end of track */
+    track.push.apply(track, vlq(0));
+    track.push(0xFF, 0x2F, 0x00);
+
+    const header = [
+      0x4D,0x54,0x68,0x64, 0x00,0x00,0x00,0x06,   // "MThd", length 6
+      0x00,0x00, 0x00,0x01,                        // format 0, 1 track
+      (TPQ >>> 8) & 0xFF, TPQ & 0xFF,              // division
+      0x4D,0x54,0x72,0x6B,                         // "MTrk"
+      (track.length >>> 24) & 0xFF, (track.length >>> 16) & 0xFF,
+      (track.length >>> 8) & 0xFF,  track.length & 0xFF,
+    ];
+    return new Uint8Array(header.concat(track));
+  }
+
+  /* In-page validator — parses our own bytes back as a sanity check.
+     Logs to console so the export feature is self-verifying. */
+  function validateMidi(bytes) {
+    const rd = (o, n) => { let v = 0; for (let i = 0; i < n; i++) v = (v << 8) | bytes[o + i]; return v >>> 0; };
+    const str = (o, n) => String.fromCharCode.apply(null, bytes.subarray(o, o + n));
+    const checks = [];
+    checks.push(['MThd magic', str(0, 4) === 'MThd']);
+    checks.push(['header len 6', rd(4, 4) === 6]);
+    checks.push(['format 0', rd(8, 2) === 0]);
+    checks.push(['1 track', rd(10, 2) === 1]);
+    checks.push(['division ' + TPQ, rd(12, 2) === TPQ]);
+    checks.push(['MTrk magic', str(14, 4) === 'MTrk']);
+    const trkLen = rd(18, 4);
+    checks.push(['track length matches', 22 + trkLen === bytes.length]);
+    checks.push(['ends with EOT FF 2F 00',
+      bytes[bytes.length - 3] === 0xFF && bytes[bytes.length - 2] === 0x2F && bytes[bytes.length - 1] === 0x00]);
+    const ok = checks.every(c => c[1]);
+    console.log('%cSelah MIDI self-check: ' + (ok ? 'PASS ✓' : 'FAIL ✗'),
+      'color:' + (ok ? '#5ad19a' : '#ef6a6a') + ';font-weight:700');
+    checks.forEach(c => { if (!c[1]) console.warn('  ✗ ' + c[0]); });
+    return ok;
+  }
+
+  function downloadMidi() {
+    if (S.parsed.events.length === 0) return;
+    const data = generateMidiFile();
+    validateMidi(data);
+    const blob = new Blob([data], { type: 'audio/midi' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'selah-' + S.verseName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '.mid';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+   *  WEB MIDI OUT — send the line live to a hardware/virtual port.
+   * ════════════════════════════════════════════════════════════════ */
+  function initWebMidi() {
+    if (!navigator.requestMIDIAccess) return;
+    navigator.requestMIDIAccess().then(access => {
+      S.midiAccess = access;
+      populateMidiDevices();
+      access.onstatechange = populateMidiDevices;
+    }).catch(() => {});
+  }
+  function populateMidiDevices() {
+    const sel = document.getElementById('midi-device');
+    sel.innerHTML = '';
+    const outs = S.midiAccess ? S.midiAccess.outputs : new Map();
+    if (!outs || outs.size === 0) {
+      sel.innerHTML = '<option value="">No devices</option>';
+      sel.disabled = true; return;
+    }
+    outs.forEach(port => {
+      const o = document.createElement('option');
+      o.value = port.id; o.textContent = port.name || port.id; sel.appendChild(o);
+    });
+    sel.disabled = !S.midiEnabled;
+    if (!S.midiOut) S.midiOut = outs.values().next().value;
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+   *  LOAD TEXT — used by the paste box. Replace or add via the buttons.
+   *  If the transport is rolling, the new verse drops in on the next bar.
+   * ════════════════════════════════════════════════════════════════ */
+  function loadText(text, verseName, opts) {
+    if (opts && opts.append) setlistAdd(verseName || 'Custom', text);
+    else setlistReplace(verseName || 'Custom', text);
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+   *  TAP TEMPO — average recent taps → BPM (clamped to slider range).
+   * ════════════════════════════════════════════════════════════════ */
+  let taps = [];
+  function tapTempo() {
+    const now = performance.now();
+    taps = taps.filter(t => now - t < 2500);
+    taps.push(now);
+    if (taps.length >= 2) {
+      let sum = 0;
+      for (let i = 1; i < taps.length; i++) sum += taps[i] - taps[i - 1];
+      let bpm = Math.round(60000 / (sum / (taps.length - 1)));
+      bpm = Math.max(60, Math.min(160, bpm));
+      setBpm(bpm);
+    }
+    const b = document.getElementById('btn-tap');
+    b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 120);
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+   *  INSTRUMENT PICKER — searchable, grouped by GM family.
+   * ════════════════════════════════════════════════════════════════ */
+  function buildInstPicker(filter) {
+    const sel = document.getElementById('inst-select');
+    const f = (filter || '').toLowerCase();
+    const current = S.sampleName;
+    sel.innerHTML = '';
+    for (let fam = 0; fam < 16; fam++) {
+      let og = null;
+      for (let i = fam * 8; i < fam * 8 + 8; i++) {
+        const name = GM_NAMES[i];
+        const label = prettyGM(name);
+        if (f && label.toLowerCase().indexOf(f) === -1) continue;
+        if (!og) {
+          og = document.createElement('optgroup');
+          og.label = GM_FAMILIES[fam];
+          sel.appendChild(og);
+        }
+        const o = document.createElement('option');
+        o.value = name; o.textContent = label;
+        if (name === current) o.selected = true;
+        og.appendChild(o);
+      }
+    }
+    if (!sel.options.length) {
+      const o = document.createElement('option');
+      o.value = ''; o.textContent = 'no match';
+      sel.appendChild(o);
+    }
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+   *  INIT
+   * ════════════════════════════════════════════════════════════════ */
+  /* ════════════════════════════════════════════════════════════════
+   *  TABS — see the markup comment. PLAY is the product; the rest is depth
+   *  kept behind a door. Purely presentational: nothing is unmounted, no audio
+   *  node is touched, the sequencer keeps running while you are on another tab.
+   * ════════════════════════════════════════════════════════════════ */
+  const TABS = {
+    play:  ['source', 'display', 'transport'],
+    sound: ['melody-row', 'mixer'],
+    beat:  ['beat', 'loop-deck'],
+    midi:  ['midi-bar'],
+  };
+  const TAB_PANELS = ['source', 'display', 'transport', 'melody-row', 'mixer',
+                      'beat', 'loop-deck', 'midi-bar'];
+
+  function showTab(name) {
+    const shown = TABS[name] || TABS.play;
+    TAB_PANELS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.hidden = shown.indexOf(id) === -1;
+    });
+    document.querySelectorAll('#tabs .tab').forEach(b => {
+      const on = b.dataset.tab === name;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    const app = document.getElementById('app');
+    app.className = 'tab-' + name;
+    try { localStorage.setItem('selah.tab', name); } catch (_) {}
+  }
+
+  function initTabs() {
+    document.querySelectorAll('#tabs .tab').forEach(b => {
+      b.addEventListener('click', () => showTab(b.dataset.tab));
+    });
+    let start = 'play';
+    try { start = localStorage.getItem('selah.tab') || 'play'; } catch (_) {}
+    showTab(TABS[start] ? start : 'play');
+  }
+
+  /**
+   * 24 of the controls are glyphs — ▶ ■ ↻ ⊕ and friends. That is normal for a plugin
+   * transport and it is staying, but a glyph with only a `title` has no reliable
+   * accessible name: screen readers treat title inconsistently, and it was flagged in
+   * the pre-launch critique. Every one of them already carries a written-out title, so
+   * promote it rather than writing 24 labels by hand and letting them drift apart.
+   */
+  function labelGlyphControls() {
+    document.querySelectorAll('button[title], input[title], select[title]').forEach(el => {
+      if (el.getAttribute('aria-label')) return;
+      const text = (el.textContent || '').trim();
+      if (text.length > 2) return;                 // already reads fine
+      const t = el.getAttribute('title');
+      if (t) el.setAttribute('aria-label', t);
+    });
+  }
+
+  function init() {
+    /* Tabs first, so nothing flashes on screen before it is put away. */
+    initTabs();
+    labelGlyphControls();
+
+    /* The legacy source rows, on request rather than by default. */
+    const more = document.getElementById('more-sources');
+    if (more) {
+      more.addEventListener('click', () => {
+        const src = document.getElementById('source');
+        const open = src.classList.toggle('expanded');
+        more.setAttribute('aria-expanded', open ? 'true' : 'false');
+        more.textContent = open ? '– hide starter verses & online fetch'
+                                : '+ starter verses & online fetch';
+      });
+    }
+
+    /* The bundled-Tanach browser. Async and self-contained — if the bundle is
+       missing it says so and everything else still works. */
+    initBrowser();
+
+    /* Be straight about what needs a connection. The downloadable build inlines
+       the audio engine and the whole Tanach, but the sampled voices stream their
+       samples — so "offline" is true for everything except that bank, and the
+       honest place to say so is next to the bank itself. */
+    if (window.SELAH_OFFLINE_BUILD) {
+      const warn = document.getElementById('offline-warn');
+      if (warn) {
+        warn.innerHTML = '<b>Working offline?</b> The synth presets, the sequencer, MIDI out '
+          + 'and .mid export all run with no connection. The sampled instruments below stream '
+          + 'their audio the first time you pick one, so those need internet once.';
+        warn.style.display = 'block';
+      }
+    }
+
+    /* verse chips — click replaces; Shift+click adds to setlist */
+    const chips = document.getElementById('verse-chips');
+    Object.keys(VERSES).forEach(name => {
+      const b = document.createElement('button');
+      b.className = 'chip'; b.textContent = name;
+      b.title = 'Load this verse (Shift+click to ADD to setlist)';
+      b.addEventListener('click', (e) => {
+        if (e.shiftKey) setlistAdd(name, VERSES[name]);
+        else setlistReplace(name, VERSES[name]);
+      });
+      chips.appendChild(b);
+    });
+
+    /* default verse */
+    const ta = document.getElementById('text-input');
+    setlistReplace(DEFAULT_VERSE, VERSES[DEFAULT_VERSE]);
+
+    /* transport */
+    document.getElementById('btn-play').addEventListener('click', () => togglePlay());
+    document.getElementById('btn-stop').addEventListener('click', () => stopAll());
+    document.getElementById('btn-loop').addEventListener('click', function () {
+      S.loop = !S.loop;
+      this.classList.toggle('loop-on', S.loop);
+      if (S.audioReady && Tone.Transport.state === 'started') {
+        applyLoopState();
+        scheduleAutoStop();
+      }
+    });
+    document.getElementById('btn-hold').addEventListener('click', () => setHold(!S.hold));
+
+    /* SYNC — beat + verse start together from the top */
+    const syncBox = document.getElementById('sync-start');
+    const syncLbl = document.getElementById('sync-label');
+    syncBox.addEventListener('change', function () {
+      S.syncStart = this.checked;
+      syncLbl.classList.toggle('on', S.syncStart);
+      paintDrumBtn();
+    });
+
+    /* BPM — live bend; drums re-lock to the same number */
+    const bpmSlider = document.getElementById('bpm-slider'), bpmVal = document.getElementById('bpm-val');
+    bpmSlider.addEventListener('input', function () {
+      bpmVal.textContent = this.value;
+      setBpm(parseInt(this.value, 10));
+    });
+    document.getElementById('btn-tap').addEventListener('click', tapTempo);
+
+    /* melody banks */
+    document.getElementById('bank-synth').addEventListener('click', function () {
+      this.classList.add('active');
+      document.getElementById('bank-sample').classList.remove('active');
+      document.getElementById('presets').style.display = 'flex';
+      document.getElementById('sample-picker').style.display = 'none';
+      setSynthVoice(S.preset);
+    });
+    document.getElementById('bank-sample').addEventListener('click', function () {
+      this.classList.add('active');
+      document.getElementById('bank-synth').classList.remove('active');
+      document.getElementById('presets').style.display = 'none';
+      document.getElementById('sample-picker').style.display = 'flex';
+      if (S.sampleName) setSampleVoice(S.sampleName);
+    });
+    document.querySelectorAll('.preset').forEach(btn => {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('.preset').forEach(p => p.classList.remove('active'));
+        this.classList.add('active');
+        setSynthVoice(this.dataset.preset);
+      });
+    });
+    buildInstPicker('');
+    document.getElementById('inst-search').addEventListener('input', function () {
+      buildInstPicker(this.value);
+    });
+    document.getElementById('inst-select').addEventListener('change', function () {
+      if (this.value) setSampleVoice(this.value);
+    });
+
+    /* melody rate + bass follow — rate also re-locks the 808 step grid */
+    document.querySelectorAll('.rate').forEach(btn => {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('.rate').forEach(r => r.classList.remove('active'));
+        this.classList.add('active');
+        S.rate = parseFloat(this.dataset.rate);
+        rebuildMelodyInPlace();
+        if (S.drumOn) scheduleDrums(true);
+      });
+    });
+    document.getElementById('btn-bass').addEventListener('click', function () {
+      S.bassOn = !S.bassOn;
+      this.classList.toggle('on', S.bassOn);
+    });
+
+    /* melody filter + sends */
+    document.getElementById('filter-slider').addEventListener('input', function () {
+      S.filter = parseInt(this.value); applyFilter();
+    });
+    document.getElementById('dly-slider').addEventListener('input', function () {
+      S.dly = parseInt(this.value); applySends();
+    });
+    document.getElementById('verb-slider').addEventListener('input', function () {
+      S.verb = parseInt(this.value); applySends();
+    });
+
+    /* mode / key / octave — rebuild in place, groove keeps rolling */
+    document.getElementById('mode-select').addEventListener('change', function () { S.mode = this.value; rebuildMelodyInPlace(); });
+    document.getElementById('key-select').addEventListener('change', function () { S.tonic = parseInt(this.value); rebuildMelodyInPlace(); });
+    document.getElementById('oct-select').addEventListener('change', function () { S.octave = parseInt(this.value); rebuildMelodyInPlace(); });
+
+    /* beat layer */
+    buildSeqGrid();
+    setPatChipActive(S.patName);
+    const patChips = document.getElementById('pat-chips');
+    Object.keys(PATTERNS).forEach(name => {
+      const c = document.createElement('button');
+      c.className = 'chip'; c.textContent = name;
+      if (name === S.patName) c.classList.add('active');
+      c.addEventListener('click', () => setPattern(name));
+      patChips.appendChild(c);
+    });
+    const dmSel = document.getElementById('drum-machine');
+    DRUM_MACHINES.forEach(m => {
+      const o = document.createElement('option');
+      o.value = m; o.textContent = m;
+      dmSel.appendChild(o);
+    });
+    dmSel.addEventListener('change', async function () {
+      S.machine = this.value;
+      if (S.drumOn) { try { await ensureDrums(); } catch (_) {} }
+    });
+    document.getElementById('btn-drums').addEventListener('click', () => toggleDrums());
+    document.getElementById('drum-filter').addEventListener('input', function () {
+      S.drumFilter = parseInt(this.value); applyDrumFilter();
+    });
+    document.getElementById('swing-slider').addEventListener('input', function () {
+      S.swing = parseInt(this.value);
+      if (S.audioReady) Tone.Transport.swing = S.swing / 100 * 0.35;
+    });
+
+    /* loop deck + freesound */
+    wireLoopDeck();
+    wireFreesound();
+
+    /* mixer */
+    document.getElementById('mix-mel').addEventListener('input', function () { S.mix.mel = parseInt(this.value); applyMixer(); });
+    document.getElementById('mix-drum').addEventListener('input', function () { S.mix.drum = parseInt(this.value); applyMixer(); });
+    document.getElementById('mix-loop').addEventListener('input', function () { S.mix.loop = parseInt(this.value); applyMixer(); });
+    const wireMute = (id, key) => {
+      document.getElementById(id).addEventListener('click', function () {
+        S.mix[key] = !S.mix[key];
+        this.classList.toggle('muted', S.mix[key]);
+        applyMixer();
+      });
+    };
+    wireMute('mute-mel', 'melMute');
+    wireMute('mute-drum', 'drumMute');
+    wireMute('mute-loop', 'loopMute');
+
+    /* MIDI + REC */
+    document.getElementById('btn-export').addEventListener('click', downloadMidi);
+    document.getElementById('btn-rec').addEventListener('click', () => toggleRec());
+    document.getElementById('midi-toggle').addEventListener('change', function () {
+      S.midiEnabled = this.checked;
+      document.getElementById('midi-device').disabled = !S.midiEnabled;
+      if (S.midiEnabled && !S.midiAccess) initWebMidi();
+    });
+    document.getElementById('midi-device').addEventListener('change', function () {
+      if (S.midiAccess && this.value) S.midiOut = S.midiAccess.outputs.get(this.value) || null;
+    });
+
+    /* Sefaria — FETCH replaces, ADD stacks; ranges/chapters welcome */
+    document.getElementById('btn-sef').addEventListener('click', () => {
+      const ref = document.getElementById('sef-ref').value.trim();
+      if (ref) fetchRef(ref);
+    });
+    document.getElementById('btn-sef-add').addEventListener('click', () => {
+      const ref = document.getElementById('sef-ref').value.trim();
+      if (ref) fetchRef(ref, { append: true });
+    });
+    document.getElementById('sef-ref').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        const ref = e.target.value.trim();
+        if (ref) fetchRef(ref, { append: e.shiftKey });
+      }
+    });
+
+    /* source box — LOAD replaces, ADD stacks (ignores no-op duplicate) */
+    document.getElementById('btn-load').addEventListener('click', () => loadText(ta.value, 'Custom'));
+    document.getElementById('btn-load-add').addEventListener('click', () => {
+      const text = ta.value;
+      if (!text.trim() || text.trim() === joinSetlistText().trim()) return;
+      loadText(text, 'Custom', { append: true });
+    });
+    document.getElementById('setlist-clear').addEventListener('click', () => setlistClear());
+
+    /* keys popover */
+    const pop = document.getElementById('keys-pop');
+    const togglePop = () => pop.classList.toggle('open');
+    document.getElementById('btn-keys').addEventListener('click', togglePop);
+    document.getElementById('keys-hint').addEventListener('click', togglePop);
+
+    /* keyboard — built for performing hands */
+    document.addEventListener('keydown', e => {
+      const tag = e.target.tagName;
+      if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
+      switch (e.code) {
+        case 'Space':      e.preventDefault(); togglePlay(); break;
+        case 'KeyB':       toggleDrums(); break;
+        case 'KeyH':       setHold(!S.hold); break;
+        case 'KeyT':       tapTempo(); break;
+        case 'KeyR':       toggleRec(); break;
+        case 'Digit1':     document.getElementById('mute-mel').click(); break;
+        case 'Digit2':     document.getElementById('mute-drum').click(); break;
+        case 'Digit3':     document.getElementById('mute-loop').click(); break;
+        case 'ArrowLeft':  e.preventDefault(); setBpm(Math.max(60, S.bpm - 1)); break;
+        case 'ArrowRight': e.preventDefault(); setBpm(Math.min(160, S.bpm + 1)); break;
+        case 'ArrowUp':    e.preventDefault();
+          S.filter = Math.min(100, S.filter + 4); document.getElementById('filter-slider').value = S.filter; applyFilter(); break;
+        case 'ArrowDown':  e.preventDefault();
+          S.filter = Math.max(0, S.filter - 4); document.getElementById('filter-slider').value = S.filter; applyFilter(); break;
+        case 'Slash':      if (e.shiftKey) togglePop(); break;
+      }
+    });
+
+    /* Web MIDI is requested LAZILY — when the user actually switches MIDI on
+       (see the midi-toggle handler above), not here. Calling it on load fired
+       the browser's MIDI-permission prompt before a first-time user had clicked
+       anything, which is a poor first thing to happen in something you downloaded.
+       Nothing is lost: the toggle already initialises on demand. */
+
+    /* one-time self-check of the MIDI writer (console only) */
+    try { validateMidi(generateMidiFile()); } catch (_) {}
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+
+  /* debug/verify handle (console + automated checks) */
+  window.SELAH = {
+    version: '2.1',
+    S: S, parseText: parseText, TEAMIM: TEAMIM, VERSES: VERSES,
+    fetchRef: fetchRef, generateMidiFile: generateMidiFile, validateMidi: validateMidi,
+    setlistReplace: setlistReplace, setlistAdd: setlistAdd, setBpm: setBpm,
+  };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "riah-selah",
+  "version": "1.0.0",
+  "description": "The Hebrew Bible, read out of its own cantillation marks and written as MIDI.",
+  "license": "MIT",
+  "author": "Riah Harris (Riah Studio)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RiahStudio/riah-selah.git"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "node bin/build-midi-packs.js",
+    "verify": "node bin/verify-packs.js",
+    "build:tuning": "node bin/build-tuning-pack.js"
+  }
+}

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="Selah — the Bible as MIDI">
+  <!--
+    Selah cover art. Riah interface signature: near-black ground, Riah pink for identity,
+    Instrument Serif italic wordmark, Space Grotesk for the product line, Space Mono for data.
+    The visual idea is the product itself — a piano roll whose bar pattern IS Genesis 1:1,
+    with the Hebrew sitting above it carrying its cantillation marks.
+    Fonts are declared with system fallbacks so it renders even where they aren't installed.
+  -->
+  <defs>
+    <linearGradient id="fade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff5ca8" stop-opacity="0.95"/>
+      <stop offset="0.72" stop-color="#ff5ca8" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ff5ca8" stop-opacity="0.12"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="720" fill="#0f0f11"/>
+
+  <!-- piano-roll grid -->
+  <g stroke="#ffffff" stroke-opacity="0.06">
+    <path d="M80 300H1200M80 340H1200M80 380H1200M80 420H1200M80 460H1200M80 500H1200M80 540H1200"/>
+    <path d="M80 290V550M240 290V550M400 290V550M560 290V550M720 290V550M880 290V550M1040 290V550M1200 290V550"/>
+  </g>
+
+  <!-- the notes: Genesis 1:1, one bar per note, heights = scale degrees -->
+  <g fill="url(#fade)">
+    <rect x="92"  y="452" width="104" height="20" rx="4"/>
+    <rect x="204" y="412" width="52"  height="20" rx="4"/>
+    <rect x="264" y="492" width="52"  height="20" rx="4"/>
+    <rect x="324" y="372" width="150" height="20" rx="4"/>
+    <rect x="482" y="452" width="52"  height="20" rx="4"/>
+    <rect x="542" y="332" width="104" height="20" rx="4"/>
+    <rect x="654" y="412" width="52"  height="20" rx="4"/>
+    <rect x="714" y="492" width="150" height="20" rx="4"/>
+    <rect x="872" y="452" width="52"  height="20" rx="4"/>
+    <rect x="932" y="372" width="104" height="20" rx="4"/>
+    <rect x="1044" y="412" width="52" height="20" rx="4"/>
+    <rect x="1104" y="532" width="84" height="20" rx="4"/>
+  </g>
+
+  <!-- Hebrew: the opening word of Genesis, cantillation intact.
+       Anchored MIDDLE well inside the frame — an `end` anchor with rtl text overflowed the
+       right edge and clipped in render. One word, not three: three ran into the wordmark. -->
+  <text x="1000" y="238" text-anchor="middle" direction="rtl"
+        font-family="'Noto Sans Hebrew','David','Times New Roman',serif"
+        font-size="52" fill="#ededef" opacity="0.93">בְּרֵאשִׁ֖ית</text>
+
+  <!-- Wordmark. Selah does NOT carry the Riah lockup — he does not want
+       this tied to the studio brand, and by extension to a Christian brand. It stands alone.
+       Instrument Serif italic in pink is kept because it suits the product, not because it is
+       the Riah signature. -->
+  <text x="80" y="156" font-family="'Instrument Serif',Georgia,serif" font-style="italic"
+        font-size="104" fill="#ff5ca8">Selah</text>
+
+  <text x="82" y="196" font-family="'Space Mono',ui-monospace,monospace" font-size="20"
+        fill="#77777f" letter-spacing="3">THE BIBLE AS MIDI</text>
+
+  <!-- strapline -->
+  <text x="80" y="622" font-family="'Space Grotesk',system-ui,sans-serif" font-weight="600"
+        font-size="44" fill="#ededef">The oldest sample pack in the world.</text>
+  <text x="80" y="668" font-family="'Space Mono',ui-monospace,monospace" font-size="22"
+        fill="#9a9aa2">23,206 verses · one MIDI file each · works in every DAW</text>
+
+  <rect x="80" y="586" width="86" height="3" fill="#ff5ca8"/>
+</svg>
