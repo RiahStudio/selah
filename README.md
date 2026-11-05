@@ -1,5 +1,7 @@
 # Selah
 
+![Selah: an open scroll whose cantillation marks rise as glowing MIDI notes](art/cover.png)
+
 **The Hebrew Bible, read out of its own cantillation marks and written as MIDI.**
 
 Every verse of the Hebrew Bible carries a second layer of marks (the te'amim, roughly one per
